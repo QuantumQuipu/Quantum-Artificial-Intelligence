@@ -1,0 +1,12 @@
+.venv/
+.python/
+.uv-cache/
+__pycache__/
+*.egg-info/
+.ipynb_checkpoints/
+.pytest_cache/
+build/
+dist/
+output/
+.DS_Store
+Thumbs.db

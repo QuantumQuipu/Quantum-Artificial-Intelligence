@@ -1,0 +1,4 @@
+causa,diferencia,remedio
+optimizador (inicio B),1.5615528128094778,otro punto de partida
+ansatz (sin CNOT),0.06155281281002423,otra familia de estados
+shots (1 EE con S = 1024),0.018824052607683186,más shots: EE cae como 1/√S

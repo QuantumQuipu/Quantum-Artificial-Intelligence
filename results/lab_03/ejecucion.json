@@ -1,0 +1,33 @@
+{
+  "python": "3.12.16",
+  "seed": 42,
+  "packages": {
+    "qiskit": "2.2.3",
+    "qiskit-aer": "0.17.2",
+    "numpy": "2.2.6",
+    "scipy": "1.15.3"
+  },
+  "backend": "Qiskit Statevector y AerSimulator",
+  "budget": 120,
+  "vqe_shots_per_term": 1024,
+  "qaoa_shots": 1024,
+  "modo": "full",
+  "semillas_estudio": [
+    42,
+    73,
+    101,
+    137,
+    181
+  ],
+  "budgets_estudio": [
+    10,
+    20,
+    40,
+    60,
+    80,
+    120,
+    150,
+    250,
+    400
+  ]
+}

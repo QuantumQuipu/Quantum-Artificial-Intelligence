@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "quantum-ai-workshop"
+version = "0.1.0"
+description = "Laboratorios de información cuántica y aprendizaje híbrido"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "numpy==2.2.6",
+  "scipy==1.15.3",
+  "matplotlib==3.10.3",
+  "scikit-learn==1.7.2",
+  "qiskit==2.2.3",
+  "qiskit-aer==0.17.2",
+  "qiskit-machine-learning==0.9.0",
+  "pennylane==0.43.3",
+  "torch==2.8.0",
+  "gymnasium==1.2.3",
+  "ipywidgets==8.1.7",
+  "ipykernel==6.30.1",
+  "nbclient==0.10.2",
+  "nbformat==5.11.1",
+  "pillow==13.0.0",
+  "jupyterlab==4.4.10",
+]
+
+[tool.setuptools]
+packages = ["src", "src.studies", "src.visuals"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu", marker = "sys_platform != 'darwin'" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
