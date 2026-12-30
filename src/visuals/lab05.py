@@ -13,7 +13,7 @@ import numpy as np
 from matplotlib.cm import ScalarMappable
 from matplotlib.colors import BoundaryNorm, ListedColormap
 from matplotlib.lines import Line2D
-from matplotlib.patches import ConnectionPatch, FancyArrowPatch, FancyBboxPatch
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
 from . import (AZUL, CMAP_AZUL, CMAP_CLASES, CMAP_MORADO, CMAP_SIGNO, CMAP_VERDE, MARFIL, MORADO, NARANJA, PIZARRA,
                REJILLA, TINTA, VERDE, panel, soft_grid, tint)
@@ -40,7 +40,7 @@ def scatter_classes(ax, points, labels, size=24, alpha=1.0, legend=False, zorder
 
 
 def ring(ax, point, text=None, offset=(9, 8), color=TINTA, size=9, radius=150, zorder=6):
-    """Rodear un punto con un anillo y, si se pide, escribir su identificador al lado.
+    """Rodear un punto con un anillo y, si se pide, escribir una etiqueta al lado.
 
     offset es el desplazamiento del rótulo en puntos; si es negativo en x, el texto se alinea a la derecha.
     """
@@ -108,49 +108,35 @@ def reads_plane(ax, reads, labels, weights, bias, size=24, alpha=.42, points_alp
 
 
 # --------------------------------------------------------------------------- Sección 1
-def partitions_figure(train, validation, test, sample=0, name="ID 33"):
-    """Las tres particiones con el mismo encuadre y la procedencia de cada identificador.
-
-    train, validation y test son las tuplas (características, etiquetas, ids) de ``moons_split``.
-    El panel de test no dibuja sus puntos: quedan reservados hasta la evaluación final.
-    La franja inferior colorea cada identificador según la partición a la que pertenece.
-    """
-    fig = plt.figure(figsize=(10.4, 4.7), layout="constrained")
-    grid = fig.add_gridspec(2, 3, height_ratios=[1, .09])
-    axes = [fig.add_subplot(grid[0, k]) for k in range(3)]
-    limits = [(column.min() - .35, column.max() + .35) for column in train[0].T]
-    # Paneles a y b: los puntos que el modelo puede usar para ajustar pesos o elegir una época.
-    for ax, letter, (points, labels, _), title, role in zip(
-            axes, "ab", (train, validation), ("Entrenamiento · 120 ejemplos", "Validación · 40 ejemplos"),
-            ("ajusta los pesos\ny el escalador", "elige la época\nque se conserva")):
-        scatter_classes(ax, points, labels, legend=(letter == "a"))
-        ax.text(.97, .97, role, transform=ax.transAxes, ha="right", va="top", fontsize=9, color=PIZARRA)
-        panel(ax, letter, title)
-    ring(axes[0], train[0][sample], name, offset=(9, -17))
-    axes[0].legend(loc="lower left", handletextpad=.2, borderaxespad=.2)
-    # Panel c: el test existe, pero su contenido no se mira hasta fijar todas las decisiones.
-    axes[2].set_facecolor(MARFIL)
-    counts = np.bincount(test[1])
-    axes[2].text(.5, .5, f"{len(test[1])} ejemplos reservados\n{counts[0]} de clase 0 · {counts[1]} de clase 1\n\n"
-                 "Se abren en la Sección 4,\ncon el modelo ya elegido.", transform=axes[2].transAxes,
-                 ha="center", va="center", fontsize=10.5, color=PIZARRA, linespacing=1.5)
-    panel(axes[2], "c", "Test · 40 ejemplos sellados")
-    for ax in axes:
-        ax.set(xlim=limits[0], ylim=limits[1], xlabel=PLANE_LABELS[0])
-    axes[0].set_ylabel(PLANE_LABELS[1])
-    for ax in axes[1:]:
-        ax.tick_params(labelleft=False)
-    # Franja d: una celda por identificador; el tono indica su partición.
-    strip = fig.add_subplot(grid[1, :])
-    owner = np.empty(sum(len(part[2]) for part in (train, validation, test)), int)
-    for code, part in enumerate((train, validation, test)):
-        owner[part[2]] = code
-    tones = ListedColormap([tint(TINTA, .2), tint(PIZARRA, .5), MARFIL])
-    strip.imshow(owner[None, :], aspect="auto", cmap=tones, extent=(-.5, len(owner) - .5, 0, 1),
-                 interpolation="nearest")
-    strip.set(yticks=[], xlabel="Identificador del ejemplo (0–199) · oscuro: entrenamiento · gris: validación · marfil: test")
-    strip.axvline(train[2][sample], color=NARANJA, lw=1.6)
-    strip.set_title(f"d · Cada identificador pertenece a una sola partición · {name} en naranja", loc="left", fontsize=10.5)
+def partitions_figure(train, validation, test):
+    """Mostrar la estructura de entrenamiento y el reparto, sin abrir las entradas de prueba."""
+    fig, (a, b) = plt.subplots(1, 2, figsize=(11, 4.25), gridspec_kw={"width_ratios":[1, 1.15]})
+    fig.subplots_adjust(wspace=.22, left=.07, right=.97, top=.83, bottom=.17)
+    scatter_classes(a, *train[:2], size=38)
+    a.set(xlabel="Primera coordenada", ylabel="Segunda coordenada")
+    a.set_title("Las dos lunas · entrenamiento", pad=18)
+    a.spines[:].set_visible(False)
+    a.set_axisbelow(True)
+    a.grid(color=REJILLA, linewidth=.6, alpha=.6)
+    parts = [train, validation, test]
+    total = sum(len(p[1]) for p in parts)
+    b.set(xlim=(0, 1), ylim=(-.65, 2.8))
+    b.set_title(f"Cómo se reparten los {total} ejemplos", pad=18)
+    b.axis("off")
+    for y, part, name in zip([2, 1, 0], parts, ["Entrenamiento", "Validación", "Prueba"]):
+        count = len(part[1])
+        b.text(0, y+.28, name, weight="bold", color=TINTA)
+        b.text(1, y+.28, f"{count}  ·  {count/total:.0%}", ha="right", color=PIZARRA)
+        b.barh(y, 1, height=.36, color=tint(PIZARRA,.93))
+        left = 0
+        for value, color in zip(np.bincount(part[1], minlength=2), (AZUL, NARANJA)):
+            width = value / len(train[1])
+            b.barh(y, width, left=left, height=.36, color=color, edgecolor="white")
+            b.text(left+width/2, y, str(value), va="center", ha="center", weight="bold", color="white")
+            left += width
+    for x, color, label, marker in [(0,AZUL,"Clase 0","o"),(.30,NARANJA,"Clase 1","^")]:
+        b.scatter(x+.015,-.52,c=color,marker=marker,s=44)
+        b.text(x+.05,-.52,label,va="center",fontsize=10)
     return fig
 
 
@@ -165,7 +151,7 @@ def _flow_box(ax, center, head, value, detail, color, width=.9, height=.74):
     ax.text(center, .5 - height * .30, detail, ha="center", va="center", fontsize=7.8, color=PIZARRA, zorder=3)
 
 
-def journey_figure(sample, label, reads, weights, bias, points, labels, reads_all, gx, gy, score, name="ID 33"):
+def journey_figure(sample, label, reads, weights, bias, points, labels, reads_all, gx, gy, score, name="Ejemplo"):
     """Recorrido de un ejemplo por el modelo híbrido, con sus valores reales.
 
     sample son las dos coordenadas del ejemplo y label su etiqueta; reads, sus expectativas;
@@ -467,7 +453,7 @@ def jacobian_figure(jacobians, names=("Con CNOT", "Sin CNOT"), titles=None):
 
 
 # --------------------------------------------------------------------------- Sección 3
-def decision_panels(gx, gy, scores, titles, points, labels, mark=None, name="ID 33", size=20, offset=(9, -17)):
+def decision_panels(gx, gy, scores, titles, points, labels, mark=None, name="Ejemplo", size=20, offset=(9, -17)):
     """Varios mapas de decisión con el mismo encuadre, los mismos puntos y una barra común.
 
     scores es una lista de logits sobre la malla y titles, el título de cada panel. mark es el
@@ -538,7 +524,7 @@ def training_figure(history, mlp_history, best_epoch, mlp_epoch):
     return fig
 
 
-def training_animation(gx, gy, snapshots, history, points, labels, mark=None, name="ID 33"):
+def training_animation(gx, gy, snapshots, history, points, labels, mark=None, name="Ejemplo"):
     """Frontera de decisión época a época, junto con las curvas que deciden el checkpoint.
 
     snapshots es el diccionario {época: logits sobre la malla} de ``fit_classifier`` y history, su
@@ -593,7 +579,7 @@ def _mesh(ax, nodes, step, colors=(PIZARRA, MORADO)):
         ax.plot(*nodes[:, index].T, color=tint(colors[1], .35), lw=.8, zorder=1)
 
 
-def two_planes_figure(gx, gy, score, grid_reads, points, labels, reads, weights, bias, sample=0, name="ID 33", step=6):
+def two_planes_figure(gx, gy, score, grid_reads, points, labels, reads, weights, bias, step=6):
     """Respuesta visual a la pregunta de apertura: la misma frontera en dos sistemas de coordenadas.
 
     (gx, gy, score): malla del plano de entrada y logits del modelo; grid_reads, las expectativas
@@ -601,7 +587,6 @@ def two_planes_figure(gx, gy, score, grid_reads, points, labels, reads, weights,
     weights y bias, la cabeza clásica.
     Panel a: plano de entrada, con una malla recta (gris: x₂ constante; morado: x₁ constante).
     Panel b: plano de expectativas; el circuito ha plegado la malla y la frontera es la recta w·m + b = 0.
-    La flecha une las dos posiciones del ejemplo seguido.
     """
     fig, (ax_in, ax_out) = plt.subplots(1, 2, figsize=(10.6, 4.95), layout="constrained")
     nodes_in = np.dstack([gx, gy])
@@ -610,12 +595,10 @@ def two_planes_figure(gx, gy, score, grid_reads, points, labels, reads, weights,
     bands = decision_map(ax_in, gx, gy, score, points, labels, size=22)
     _mesh(ax_in, nodes_in, step)
     ax_in.set_box_aspect(1)
-    ring(ax_in, points[sample], name, offset=(9, -17))
     panel(ax_in, "a", "Entrada: la frontera es curva")
     # Panel b: los mismos puntos después del circuito; la frontera es una recta.
     reads_plane(ax_out, reads, labels, weights, bias, size=22)
     _mesh(ax_out, nodes_out, step)
-    ring(ax_out, reads[sample], name, offset=(9, -14))
     normal = np.asarray(weights) / np.linalg.norm(weights)
     foot = -bias / np.linalg.norm(weights) * normal
     # El vector w es perpendicular a la recta y apunta hacia la clase 1.
@@ -623,16 +606,12 @@ def two_planes_figure(gx, gy, score, grid_reads, points, labels, reads, weights,
     ax_out.text(*(foot + .2 * normal + np.array([-.07, 0])), "w", fontsize=11, color=MORADO, fontweight="bold",
                 ha="right", va="center")
     panel(ax_out, "b", "Expectativas: la misma frontera es recta")
-    # El circuito traslada cada punto del panel a al panel b.
-    fig.add_artist(ConnectionPatch(points[sample], reads[sample], "data", "data", axesA=ax_in, axesB=ax_out,
-                                   arrowstyle="-|>", color=TINTA, lw=1.1, ls=(0, (4, 3)), shrinkA=7, shrinkB=7,
-                                   connectionstyle="arc3,rad=-0.18", zorder=10))
     class_legend(ax_in, loc="lower left")
     probability_bar(fig, bands, [ax_in, ax_out], location="bottom", shrink=.42, pad=.03, aspect=34)
     return fig
 
 
-def planes_animation(gx, gy, snapshots, reads, weights, biases, points, labels, history, sample=0, name="ID 33"):
+def planes_animation(gx, gy, snapshots, reads, weights, biases, points, labels, history):
     """Entrenamiento visto a la vez en el plano de entrada y en el plano de las expectativas.
 
     snapshots: {época: logits sobre la malla}; reads (épocas, ejemplos, 2), weights (épocas, 2) y
@@ -640,7 +619,14 @@ def planes_animation(gx, gy, snapshots, reads, weights, biases, points, labels, 
     Panel a: frontera curva en las coordenadas de entrada. Panel b: la nube de expectativas se
     reordena y la recta w·m + b = 0 gira; las franjas se estrechan cuando crece ‖w‖.
     """
-    fig, (ax_in, ax_out) = plt.subplots(1, 2, figsize=(9, 4.55), layout="constrained")
+    fig, ((ax_in, ax_out), (curve, gradient)) = plt.subplots(
+        2, 2, figsize=(11.5, 8.6), height_ratios=[1.5, 1], layout="constrained")
+    def follow(ax, data, label, color, epoch):
+        steps = np.arange(1, len(data) + 1)
+        ax.plot(steps, data, color=color, alpha=.15)
+        ax.plot(steps[:epoch], data[:epoch], color=color, label=label)
+        ax.scatter(epoch, data[epoch-1], color=color, s=20)
+    
     scale = ScalarMappable(norm=BoundaryNorm(PROB_LEVELS, CMAP_CLASES.N), cmap=CMAP_CLASES)
     bar = fig.colorbar(scale, ax=[ax_in, ax_out], location="bottom", shrink=.42, pad=.03, aspect=34, alpha=.42,
                        label="P̂(clase 1) = σ(u)", ticks=[0, .25, .5, .75, 1])
@@ -652,24 +638,35 @@ def planes_animation(gx, gy, snapshots, reads, weights, biases, points, labels, 
         _reset_frame(ax_in)
         decision_map(ax_in, gx, gy, snapshots[epoch], points, labels, size=15)
         ax_in.set_box_aspect(1)
-        ring(ax_in, points[sample], name, offset=(9, -17))
         panel(ax_in, "a", f"Época {epoch:2d} · entrada · pérdida val. {history[k]['loss_val']:.3f}")
         _reset_frame(ax_out)
         reads_plane(ax_out, reads[k], labels, weights[k], biases[k], size=15)
-        # La estela gris recuerda por dónde ha pasado el ejemplo seguido.
-        ax_out.plot(*reads[:k + 1, sample].T, color=TINTA, lw=1, zorder=5, label=f"Recorrido del {name}")
-        ring(ax_out, reads[k, sample])
-        panel(ax_out, "b", f"Trayectoria del {name} · ‖w‖ = {np.linalg.norm(weights[k]):4.2f}")
+        panel(ax_out, "b", f"Espacio de lecturas · ‖w‖ = {np.linalg.norm(weights[k]):4.2f}")
+
+        for ax in (curve, gradient):
+            ax.clear()
+            soft_grid(ax)
+            ax.set_xlabel("Época")
+        panel(curve, "c", "Entropía cruzada · menor es mejor")
+        for key, label, color in [("loss_train", "Entrenamiento", AZUL), ("loss_val", "Validación", NARANJA)]:
+            follow(curve, [r[key] for r in history], label, color, epoch)
+        curve.legend(fontsize=8)
+        panel(gradient, "d", "Parámetros y gradiente · fracción del máximo")
+        for data, label, color in [(np.linalg.norm(weights, axis=1), "‖w‖ · cabeza", MORADO),
+                                   (np.array([r["norma_grad_cuantico"] for r in history]), "‖∇θ L‖ · circuito", VERDE)]:
+            follow(gradient, data / max(data.max(), 1e-12), label, color, epoch)
+        gradient.legend(fontsize=8, loc="upper center", ncol=2)
+        gradient.set_ylim(-.05, 1.26)
 
     return fig, update, len(reads)
 
 
-def ablation_figure(gx, gy, scores, titles, points, labels, margins, val_labels, val_ids):
+def ablation_figure(gx, gy, scores, titles, points, labels, margins, val_labels):
     """Ablación de la CNOT: dos fronteras y la confianza de cada modelo en los casos de validación.
 
     scores y titles: logits sobre la malla y título de cada variante. margins: par de vectores con
     el margen (2y − 1)·u de cada ejemplo de validación, con y sin CNOT; positivo significa acierto
-    y, cuanto mayor, más confianza. val_labels y val_ids: etiqueta e identificador de cada ejemplo.
+    y, cuanto mayor, más confianza. val_labels contiene las clases reales.
     """
     fig, axes = plt.subplots(1, 3, figsize=(11, 3.95), layout="constrained")
     for ax, letter, score, title in zip(axes, "ab", scores, titles):
@@ -686,10 +683,6 @@ def ablation_figure(gx, gy, scores, titles, points, labels, margins, val_labels,
     ax.axhspan(low, 0, color=MARFIL, lw=0)
     ax.plot([low, high], [low, high], color=PIZARRA, lw=1, ls="--")
     scatter_classes(ax, np.column_stack([with_cnot, without]), np.asarray(val_labels), size=30)
-    for x, y, identifier in zip(with_cnot, without, val_ids):
-        if x < 0 or y < 0:
-            ax.annotate(f"ID {identifier}", (x, y), xytext=(0, 8), textcoords="offset points", fontsize=8.4,
-                        color=TINTA)
     above = int((without > with_cnot).sum())
     ax.text(.04, .96, f"{above} de {len(without)} casos\ncon más margen\nsin CNOT", transform=ax.transAxes,
             fontsize=8.6, color=PIZARRA, va="top")

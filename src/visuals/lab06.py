@@ -217,7 +217,7 @@ def c_effect_figure(gx, gy, points, labels, cases, sweep, f1_table, c_grid, gamm
 
 
 # --------------------------------------------------------------------------- sección 2 · fidelidad
-def gram_figure(outcomes, exact, eigenvalues, pair=(0, 1), ids=(143, 49), tolerance=1e-8):
+def gram_figure(outcomes, exact, eigenvalues, pair=(0, 1), tolerance=1e-8):
     """Una entrada del kernel, la matriz de Gram exacta del atlas y su espectro. Devuelve la figura.
 
     outcomes: probabilidades de los resultados 00, 01, 10 y 11 del circuito U†(z)U(x) para el par
@@ -234,7 +234,7 @@ def gram_figure(outcomes, exact, eigenvalues, pair=(0, 1), ids=(143, 49), tolera
     ax_bar.bar(names, [1, 0, 0, 0], facecolor="none", edgecolor=PIZARRA, linestyle="--", linewidth=1.1,
                label="x = z: vuelve siempre")
     bars = ax_bar.bar(names, values, color=[AZUL] + [tint(PIZARRA, .55)] * 3, width=.62,
-                      label=f"ID {ids[0]} y {ids[1]}")
+                      label="Entrada K[0,1]")
     label_bars(ax_bar, bars, fmt="{:.3f}")
     ax_bar.set(ylim=(0, 1.12), xlabel="Resultado de la medición", ylabel="Probabilidad")
     soft_grid(ax_bar)
@@ -597,3 +597,69 @@ def validation_figure(scales, weights, scores, validation, trace):
     soft_grid(ax)
     panel(ax, "c", "Los máximos no coinciden")
     return fig
+
+
+def lift_story(points, labels, models, rings, family):
+    """Contrastar el precio de una violación y la elevación de dos círculos."""
+    fig = plt.figure(figsize=(10.6, 4.25))
+    left = fig.add_axes([.06, .16, .39, .72])
+    right = fig.add_axes([.515, .08, .44, .84], projection='3d')
+    gx, gy = np.meshgrid(np.linspace(-2.45, 2.45, 100), np.linspace(-1.55, 1.55, 72))
+    grid = np.c_[gx.ravel(), gy.ravel()]
+    a, b = np.meshgrid([-1.1, 1.1], [-1.1, 1.1])
+    heights = (rings**2).sum(axis=1)
+    fig.text(.73, .93, 'b   De dos círculos a dos alturas', ha='center', color=TINTA,
+             fontsize=12, weight='bold')
+
+    def update(i):
+        left.clear()
+        model = models[i]
+        boundary(left, gx, gy, model.decision_function(grid), points, labels,
+                 support=model.support_, size=61)
+        left.scatter(*points[-1], marker='*', s=220, c=NARANJA, edgecolors=TINTA, zorder=7)
+        panel(left, 'a', f'C = {model.C:.3f}  ·  {len(model.support_)} soportes')
+        badge(left, f'Ancho = {2/np.linalg.norm(model.coef_):.2f}')
+        right.clear()
+        t = min(1., 1.25*i/(len(models)-1))
+        right.view_init(elev=65-43*t, azim=-55+18*t)
+        right.plot_surface(a, b, a*0+.6, color=VERDE, alpha=.18, shade=False)
+        for cls in (0, 1):
+            mask = family == cls
+            right.scatter(*rings[mask].T, heights[mask]*t, marker=CLASS_MARKERS[cls],
+                          color=CLASS_COLORS[cls], s=22, depthshade=False)
+        right.set(xlim=(-1.2, 1.2), ylim=(-1.2, 1.2), zlim=(0, 1.2), xticks=[-1,0,1],
+                  yticks=[-1,0,1], zticks=[0,.6,1.2], xlabel='$x_0$', ylabel='$x_1$')
+        right.tick_params(labelsize=8)
+        right.text2D(.5, -.04, f'Altura = {t:.2f} × radio²   ·   plano en 0.60',
+                     ha='center', transform=right.transAxes, color=TINTA)
+    return fig, update
+
+
+def return_story(atlas, path, returns, auxiliary):
+    """Seguir un par de estados hasta que ambas preparaciones coincidan."""
+    fig, axes = plt.subplots(1, 3, figsize=(11.1, 3.75), layout="constrained")
+    left, center, right = axes
+    scatter_classes(left, atlas, np.arange(len(atlas)) >= len(atlas)//2, alpha=.38)
+    left.plot(*path.T, '--', color=PIZARRA, lw=1.1)
+    left.scatter(*atlas[0], marker='*', s=200, color=AZUL, zorder=4)
+    moving, = left.plot([], [], marker='o', ms=11, mfc='none', mec=MORADO, mew=2, zorder=5)
+    left.set(xlabel='Característica 1', ylabel='Característica 2')
+    panel(left, 'a', 'Acercar dos estados')
+    bars = center.bar(['00', '01', '10', '11'], returns[0], color=[AZUL, PIZARRA, PIZARRA, PIZARRA])
+    center.set(ylim=(0, 1.05), xlabel='Bits tras deshacer', ylabel='Probabilidad')
+    panel(center, 'b', 'Retorno a cero')
+    panel(right, 'c', 'Dos probabilidades')
+    right.set(xlim=(0, 1), ylim=(0, 1.05), xlabel='Fracción del trayecto', ylabel='Probabilidad')
+    steps = np.linspace(0, 1, len(path))
+    lines = [right.plot([], [], color=color, label=label, lw=2)[0]
+             for color, label in [(AZUL, 'Retorno · 00'), (NARANJA, 'Auxiliar · 0')]]
+    right.legend(loc='lower right', fontsize=8.5)
+    soft_grid(right)
+
+    def update(i):
+        moving.set_data([path[i, 0]], [path[i, 1]])
+        for bar, height in zip(bars, returns[i]):
+            bar.set_height(height)
+        for line, probs in zip(lines, [returns, auxiliary]):
+            line.set_data(steps[:i+1], probs[:i+1, 0])
+    return fig, update

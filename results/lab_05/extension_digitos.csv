@@ -1,0 +1,2 @@
+modelo,accuracy,f1_clase_1,epoca,segundos
+QNN dígitos,0.9861111111111112,0.9863013698630136,20,1.608160946983844

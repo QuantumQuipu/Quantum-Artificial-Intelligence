@@ -1,0 +1,3 @@
+modelo,accuracy,f1_clase_1
+QNN dígitos,0.9861111111111112,0.9863013698630136
+Logística,1.0,1.0

@@ -1,0 +1,4 @@
+mapa,qubits,preparacion,pierde
+base,2,Una X para 01,Detalle al discretizar
+ángulo,2,Dos RY,Ángulos módulo 2π
+amplitud,2,Preparación genérica de cuatro amplitudes,Norma y fase global

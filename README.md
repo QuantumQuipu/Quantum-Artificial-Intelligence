@@ -43,12 +43,20 @@ En la primera celda de código elige `MODO = "workshop"` para clase o `MODO = "f
 | 1 | [01 · Quantum Playground](notebooks/01_quantum_playground.ipynb) | Diferencia entre Bell y una mezcla, fidelidad de teletransportación y efecto del ruido de fase con Qiskit Aer. |
 | 1 | [02 · Quantum Signal Lab](notebooks/02_quantum_signal_lab.ipynb) | Interferencia, QFT frente a NumPy y resolución de la estimación de fase (QPE). |
 | 1 | [03 · Algoritmos variacionales](notebooks/03_variational_algorithms.ipynb) | VQE frente a diagonalización exacta y QAOA para MaxCut, mochila 0–1 y TSP frente a enumeración. |
-| 2 | [04 · Quantum Feature Maps](notebooks/04_quantum_feature_maps.ipynb) | Base, ángulos, amplitudes, interacción ZZ, recarga de datos y geometría local de la fidelidad. |
-| 2 | [05 · Quantum Classifier Studio](notebooks/05_hybrid_qnn.ipynb) | Gradientes de una QNN, sensibilidad a shots, ablación de CNOT y comparación con modelos clásicos. |
-| 2 | [06 · QNN y kernels cuánticos](notebooks/06_quantum_kernels.ipynb) | Redes variacionales, posición de la capa entrenable, perceptrón opcional con XOR, fidelidad, QSVC y alineación de kernels. |
+| 2 | [04 · Quantum Feature Maps](notebooks/04_quantum_feature_maps.ipynb) | De los círculos en 3D a los mapas de base, ángulos, amplitudes y Pauli. Fidelidad, recarga y geometría local. |
+| 2 | [05 · Quantum Neural Networks](notebooks/05_hybrid_qnn.ipynb) | De XOR a una red híbrida. Gradientes, mediciones finitas, posición de las capas, CNOT y generalización. |
+| 2 | [06 · Quantum Kernel Methods & QSVM](notebooks/06_quantum_kernels.ipynb) | Del margen al kernel de fidelidad. Retorno a cero, prueba SWAP, QSVC, alineación y comparación de siete modelos. |
 | 3 | [07 · Quantum Vision Lab](notebooks/07_quantum_vision_lab.ipynb) | Clasificación de estados con una QCNN y un PQC plano, efecto del pooling y canales de quanvolution. |
 | 3 | [08 · Quantum Generative Studio](notebooks/08_quantum_generative_studio.ipynb) | Born machine y QGAN sobre barras y franjas, cobertura de modos y distancia de variación total. |
 | 3 | [09 · Quantum Agent Arena](notebooks/09_quantum_agent_arena.ipynb) | REINFORCE y actor-crítico en CartPole. Comparación de una MLP con actores híbridos de una y dos cargas. |
+
+### Materiales del día 2
+
+| Laboratorio | Apuntes | Presentación |
+| --- | --- | --- |
+| 04 | [Apuntes](Materials/D%C3%ADa%202/lecture_notes_04.pdf) | [Diapositivas](Materials/D%C3%ADa%202/presentation_04.pdf) |
+| 05 | [Apuntes](Materials/D%C3%ADa%202/lecture_notes_05.pdf) | [Diapositivas](Materials/D%C3%ADa%202/presentation_05.pdf) |
+| 06 | [Apuntes](Materials/D%C3%ADa%202/lecture_notes_06.pdf) | [Diapositivas](Materials/D%C3%ADa%202/presentation_06.pdf) |
 
 ## Resultados
 
@@ -57,7 +65,8 @@ Cada laboratorio escribe sus propias salidas en [results/](results/). Al repetir
 | Salida | Ubicación |
 | --- | --- |
 | Semillas, backend, versiones, gráficas y tablas | `results/lab_01/` a `results/lab_09/` |
-| QNN y posición de la capa entrenable | [Animación](results/lab_06/qnn_dos_planos.gif) · [Comparación por semilla](results/lab_06/qnn_posicion.csv) · [Geometría](results/lab_06/qnn_geometria.png) |
+| QNN y posición de la capa entrenable | [Animación](results/lab_05/qnn_dos_planos.gif) · [Comparación por semilla](results/lab_05/qnn_posicion.csv) · [Geometría](results/lab_05/qnn_geometria.png) |
+| Cierre del día 2 | [Siete fronteras](results/lab_06/dia2_fronteras.png) · [Métricas y tiempos](results/lab_06/dia2_resumen.csv) · [Métricas por semilla](results/lab_06/dia2_metricas.csv) |
 | Matrices Gram del benchmark de kernels | [gram_benchmark.npz](results/lab_06/gram_benchmark.npz) |
 | Checkpoints de QCBM y QGAN | [Laboratorio 08](results/lab_08/) |
 | Checkpoints y repetición de CartPole | [Laboratorio 09](results/lab_09/) · [Ver repetición](results/lab_09/cartpole_replay.gif) |
@@ -89,14 +98,14 @@ Cada notebook define los dos presupuestos en la primera celda de código. Ambos 
 | 03 · evaluaciones máximas de COBYLA | 80 | 400 |
 | 04 · escalas del mapa | 6 | 12 |
 | 05 · épocas máximas por arquitectura y profundidad | 12 | 400 |
-| 06 · épocas por QNN y evaluaciones máximas de Powell | 15 y 20 | 80 y 140 |
+| 06 · evaluaciones máximas de Powell en el barrido | 20 | 140 |
 | 07 · épocas máximas por circuito | 12 | 400 |
 | 08 · actualizaciones por generador | 200 | 500 |
 | 09 · transiciones por política | 5 000 | 100 000 |
 
 En 05 y 07, a partir de la época 50, cada ajuste se detiene si la mejora del mínimo de pérdida en validación es inferior a 0,001 en 25 épocas. La selección de pesos también usa validación.
 
-En 06, empieza con la animación de la QNN de dos qubits. Sigue la estrella para distinguir lo que ve el circuito de lo que recibe el clasificador. Después, compara las tres posiciones de cada línea en la figura 7. Los tres modelos comparten partición e inicialización dentro de cada semilla. La época se elige por validación. El ejemplo de XOR usa ángulos fijos y se ejecuta en ambos modos.
+En 05, compara XOR con ángulos fijos y aprendidos. Después observa cómo cambia la lectura de una misma entrada al mover la capa entrenable. En 06, vuelve a esa transformación y comprueba si cambia la fidelidad. La comparación final entrena siete modelos desde cero en cada partición. Mantiene las 30 épocas de las redes y el límite de 35 evaluaciones del mapa para reproducir el protocolo de referencia. El número de particiones cambia con el modo.
 
 En 08, el estudio compara la QGAN original, la ajustada, el entrenamiento directo y Bernoulli. La variante ajustada usa tres pasos del discriminador por actualización del generador.
 

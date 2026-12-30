@@ -4,7 +4,7 @@ import numpy as np
 from matplotlib.colors import BoundaryNorm
 from matplotlib.patches import Circle, FancyArrowPatch, Rectangle
 
-from ..encoding import amplitude_state, amplitude_states, angle_states, product_xz
+from ..encoding import basis_state, amplitude_state, amplitude_states, angle_states, product_xz
 from . import (AZUL, CMAP_AZUL, CMAP_MORADO, MORADO, NARANJA, PIZARRA, REJILLA, TINTA, VERDE,
                label_bars, note, panel, reference_line, soft_grid, tint)
 
@@ -81,39 +81,27 @@ def _reset(ax, mark):
 
 
 # --------------------------------------------------------------------------- Sección 1
-def moons_figure(train, val, test, pair=(143, 49), lines=()):
-    """Las tres particiones de las dos lunas con el mismo encuadre.
+def moons_figure(train, val, lines=()):
+    """Comparar las mismas rectas en entrenamiento y validación con idénticos límites.
 
-    train, val y test son las tuplas (características, etiquetas, ids) de ``moons_split``.
-    pair son los dos identificadores que se siguen durante el día. lines es una lista de
-    tuplas (pendiente, ordenada, rótulo, color, estilo): cada recta se dibuja sobre
-    entrenamiento y validación; el panel de prueba queda sin rectas porque no se consulta.
+    Cada elemento de lines aporta pendiente, ordenada, rótulo, color y estilo.
+    La figura solo recibe los dos conjuntos que intervienen en el diseño.
     """
-    fig, axes = plt.subplots(1, 3, figsize=(10.6, 4.05), sharey=True, layout="constrained")
-    titles = ("Entrenamiento: 120 para ajustar", "Validación: 40 para elegir",
-              "Prueba: 40 reservados")
+    fig, axes = plt.subplots(1, 2, figsize=(9.6, 5.2), sharey=True, layout="constrained")
+    titles = (f"Entrenamiento · {len(train[0])} para ajustar", f"Validación · {len(val[0])} para elegir")
     span = np.array([-2.7, 2.7])
-    for ax, letter, title, (points, labels, ids) in zip(axes, "abc", titles, (train, val, test)):
-        reserved = letter == "c"
-        # La prueba se dibuja atenuada: sus etiquetas no intervienen en ninguna decisión de hoy.
-        _scatter_classes(ax, points, labels, size=30 if not reserved else 24,
-                         alpha=.35 if reserved else 1, legend=letter == "a")
-        for slope, intercept, text, color, style in ([] if reserved else lines):
+    for ax, letter, title, (points, labels, _) in zip(axes, "ab", titles, (train, val)):
+        _scatter_classes(ax, points, labels, size=36, legend=letter == "a")
+        for slope, intercept, text, color, style in lines:
             ax.plot(span, slope * span + intercept, color=color, ls=style, lw=1.8, zorder=4,
                     label=text if letter == "a" else None)
         _plane(ax)
         ax.set_ylabel("x₂ estandarizada" if letter == "a" else "")
         soft_grid(ax, axis="both")
         panel(ax, letter, title)
-    # El par que acompaña a los Labs 04, 05 y 06 pertenece al conjunto de entrenamiento.
-    points, labels, ids = train
-    for identifier, offset in zip(pair, ((9, 7), (-42, -17))):
-        _ring(axes[0], points[list(ids).index(identifier)], f"ID {identifier}", offset)
     # Una sola leyenda bajo los paneles: clases y rectas comparten significado en a y b.
     fig.legend(*axes[0].get_legend_handles_labels(), loc="outside lower center", ncols=4, fontsize=9.5,
                handletextpad=.4, columnspacing=1.8)
-    axes[2].text(0, -2.38, "sin consultar hasta el Lab 05", ha="center", fontsize=9, color=PIZARRA,
-                 style="italic")
     return fig
 
 
@@ -227,13 +215,17 @@ def forgetting_animation(background=None, scale=3.0, steps=15, pause=3):
                3 * steps: "ángulos: mismo estado, fase global −1"}
 
     # Una ejecución por lote y lectura, antes de generar los fotogramas.
+    # El primer bit corresponde a x₁. Preparamos una sola vez cada cadena distinta.
+    bits, ix = np.unique((path >= 0).astype(int), axis=0, return_inverse=True)
+    basis = np.array([basis_state(b) for b in bits])[ix]
+    k_base = abs(np.sum(basis[start].conj() * basis, axis=1)) ** 2
     amp = amplitude_states(path)
     ang = angle_states(path, scale=scale)
     tips = np.stack(product_xz(scale * path), axis=-1).reshape(-1, 2, 2)
     k_amp = abs(np.sum(amp[start].conj() * amp, axis=1)) ** 2
     k_ang = abs(np.sum(ang[start].conj() * ang, axis=1)) ** 2
     # En cada tramo se resalta la codificación protagonista y se atenúa la otra.
-    emphasis = ((1, 1), (1, .3), (.3, 1))
+    emphasis = ((1, 1, .8), (1, .3, .8), (.3, 1, .8))
     offsets = period * np.array([(a, b) for a in range(-2, 3) for b in range(-2, 3) if (a, b) != (0, 0)])
 
     fig = plt.figure(figsize=(9, 4.7), layout="constrained")
@@ -249,6 +241,8 @@ def forgetting_animation(background=None, scale=3.0, steps=15, pause=3):
     # Fondo fijo del panel a: las dos lunas atenuadas, el círculo unidad y la clave de lectura.
     if background is not None:
         _scatter_classes(ax_plane, *background, size=10, alpha=.28, legend=False, zorder=1)
+    ax_plane.axhline(0, ls=":", color=VERDE, lw=1)
+    ax_plane.axvline(0, ls=":", color=VERDE, lw=1)
     ax_plane.add_patch(Circle((0, 0), 1, fill=False, color=PIZARRA, lw=1, zorder=2))
     ax_plane.text(.02, .03, "recta discontinua: mismo estado de amplitudes\ncírculos huecos: mismo estado angular",
                   transform=ax_plane.transAxes, fontsize=7.8, color=PIZARRA, va="bottom", zorder=8,
@@ -266,6 +260,7 @@ def forgetting_animation(background=None, scale=3.0, steps=15, pause=3):
     ax_k.set(xlim=(0, len(path) - .4), ylim=(-.05, 1.12), xticks=[steps / 2, 1.5 * steps, 2.5 * steps],
              xticklabels=["tramo 1", "tramo 2", "tramo 3"], yticks=[0, .5, 1])
     ax_k.tick_params(axis="x", length=0)
+    ax_k.text(steps + .6, .08, "base", color=VERDE, fontsize=8.5, fontweight="bold")
     marks = {ax: _mark(ax) for ax in (ax_plane, ax_q0, ax_q1, ax_k)}
 
     def update(i):
@@ -295,13 +290,14 @@ def forgetting_animation(background=None, scale=3.0, steps=15, pause=3):
             ax.text(0, -1.62, f"qubit {j} · s·x{chr(8321 + j)} = {scale * x[j]:+.2f} rad", fontsize=9,
                     ha="center", va="top", color=TINTA)
         # Panel c: fidelidad con el inicio del tramo; cada tramo se traza aparte porque cambia la referencia.
-        for curve, color, column in ((k_amp, TINTA, 0), (k_ang, MORADO, 1)):
+        for curve, color, column in ((k_amp, TINTA, 0), (k_ang, MORADO, 1), (k_base, VERDE, 2)):
             for part in range(leg[i] + 1):
                 inside = np.arange(part * steps, min(i, (part + 1) * steps) + 1)
                 ax_k.plot(inside, np.where(inside == part * steps, 1, curve[inside]), color=color, lw=2,
-                          alpha=emphasis[part][column])
+                          alpha=emphasis[part][column], ls="--" if column==2 else "-",
+                          drawstyle="steps-post" if column==2 else "default")
         ax_k.scatter([i, i], [k_amp[i], k_ang[i]], color=[TINTA, MORADO], s=32, zorder=4)
-        ax_k.set_title(f"c · K con el inicio: amp. {k_amp[i]:.2f} · áng. {k_ang[i]:.2f}", loc="left", fontsize=10.5)
+        ax_k.set_title(f"c · Base |{bits[ix[i],0]}{bits[ix[i],1]}⟩ · K = {k_base[i]:.0f}   /   amp. {k_amp[i]:.2f}   /   áng. {k_ang[i]:.2f}", loc="left", fontsize=10.5)
 
     # El final de cada tramo se repite para que dé tiempo a leer el mensaje.
     frames = [i for i in range(len(path)) for _ in range(pause if i in endings else 1)]
@@ -323,7 +319,7 @@ def _kernel_panel(ax, gx, gy, values, train, reference, partner, overlay=None):
     return image
 
 
-def kernel_gallery_figure(gx, gy, maps, train, reference, partner, pair=(143, 49)):
+def kernel_gallery_figure(gx, gy, maps, train, reference, partner, pair=("A", "B")):
     """Galería de paisajes de similitud alrededor de un mismo punto de referencia.
 
     gx, gy es la rejilla del plano. maps es una lista de tuplas (título, K sobre la rejilla,
@@ -343,18 +339,18 @@ def kernel_gallery_figure(gx, gy, maps, train, reference, partner, pair=(143, 49
         ax.set_xlabel("x₁ estandarizada")
     for ax in axes[:, 0]:
         ax.set_ylabel("x₂ estandarizada")
-    fig.colorbar(image, ax=axes, label=f"Fidelidad con el ID {pair[0]} (estrella)", ticks=LEVELS[::2],
+    fig.colorbar(image, ax=axes, label=f"Fidelidad con {pair[0]} (estrella)", ticks=LEVELS[::2],
                  shrink=.82, pad=.015)
     return fig
 
 
 def kernel_scale_animation(gx, gy, kernel, scales, pair_curve, contrast_curve, train, reference, partner,
-                           pair=(143, 49), marked=(1, 3)):
+                           pair=("A", "B"), marked=(1, 3)):
     """El vecindario de un punto se encoge y se repite al aumentar la escala de la codificación.
 
     kernel(s) devuelve la fidelidad con el punto de referencia sobre la rejilla gx, gy.
     scales son las escalas de los fotogramas; pair_curve y contrast_curve dan, para cada una,
-    la fidelidad del par seguido y el contraste entre clases (intra − inter) del entrenamiento.
+    la fidelidad del par sintético y el contraste entre clases (intra − inter) del entrenamiento.
     marked son las escalas que se señalan en la curva del par. Devuelve (fig, update, frames).
     """
     fig = plt.figure(figsize=(9, 4.7), layout="constrained")
@@ -364,9 +360,9 @@ def kernel_scale_animation(gx, gy, kernel, scales, pair_curve, contrast_curve, t
     _scatter_classes(ax_map, train[0], train[1], size=11, alpha=.9, legend=False, zorder=3)
     ax_map.scatter(*reference, marker="*", s=230, color="white", edgecolors=TINTA, linewidths=1.2, zorder=6)
     ax_map.scatter(*partner, s=110, facecolors="none", edgecolors=TINTA, linewidths=1.7, zorder=6)
-    ax_map.annotate(f"ID {pair[0]}", reference, xytext=(-9, 7), textcoords="offset points", fontsize=8.5,
+    ax_map.annotate(f"{pair[0]}", reference, xytext=(-9, 7), textcoords="offset points", fontsize=8.5,
                     fontweight="bold", ha="right", zorder=7)
-    ax_map.annotate(f"ID {pair[1]}", partner, xytext=(-8, -15), textcoords="offset points", fontsize=8.5,
+    ax_map.annotate(f"{pair[1]}", partner, xytext=(-8, -15), textcoords="offset points", fontsize=8.5,
                     fontweight="bold", ha="right", zorder=7)
     ax_map.set(xlim=(gx.min(), gx.max()), ylim=(gy.min(), gy.max()), aspect="equal",
                xlabel="x₁ estandarizada", ylabel="x₂ estandarizada")
@@ -399,8 +395,8 @@ def kernel_scale_animation(gx, gy, kernel, scales, pair_curve, contrast_curve, t
             _arrow(ax_map, reference, reference + np.array([period, 0]), color=VERDE, width=1.6, zorder=5, scale=9)
             ax_map.text(reference[0] + period / 2, reference[1] + .13, f"2π/s = {period:.2f}", color=VERDE,
                         fontsize=8.5, ha="center", fontweight="bold", zorder=7)
-        ax_map.set_title(f"a · Similitud con el ID {pair[0]} · s = {s:.2f}", loc="left", fontsize=10.5)
-        # Panel b: fidelidad del par seguido; panel c: contraste entre clases en entrenamiento.
+        ax_map.set_title(f"a · Similitud con {pair[0]} · s = {s:.2f}", loc="left", fontsize=10.5)
+        # Panel b: fidelidad del par sintético; panel c: contraste entre clases en entrenamiento.
         ax_pair.scatter(s, pair_curve[k], s=60, color=NARANJA, edgecolors="white", zorder=5)
         ax_pair.set_title(f"b · K({pair[0]}, {pair[1]}) = {_small(pair_curve[k])}", loc="left", fontsize=10.5)
         ax_gap.scatter(s, contrast_curve[k], s=60, color=NARANJA, edgecolors="white", zorder=5)
@@ -409,31 +405,21 @@ def kernel_scale_animation(gx, gy, kernel, scales, pair_curve, contrast_curve, t
     return fig, update, len(scales)
 
 
-def atlas_figure(points, labels, grams, contrasts, pair=(0, 1), pair_ids=(143, 49)):
+def atlas_figure(points, labels, grams, contrasts):
     """El atlas: los 16 puntos y una matriz de Gram por mapa, ordenada por clase.
 
     points y labels son los 16 puntos y sus etiquetas, ya ordenados por clase. grams es un
     diccionario {nombre del mapa: matriz 16 × 16}; contrasts da, con las mismas claves, la
-    similitud media intraclase menos la interclase. pair son las posiciones del par seguido
-    y pair_ids sus identificadores originales.
+    similitud media intraclase menos la interclase.
     """
     fig, axes = plt.subplots(2, 3, figsize=(10.6, 7.1), layout="constrained")
-    # a · Los puntos con su posición en el atlas: fila y columna de las matrices.
+    # a · Los puntos del atlas por clase.
     ax = axes[0, 0]
     _scatter_classes(ax, points, labels, size=58)
-    shifts = {0: (7, 3), 2: (-13, 4), 6: (7, -2), 7: (7, 2), 3: (7, -5), 8: (-14, -9), 12: (-17, -1),
-              13: (7, 1), 10: (8, 1), 14: (-4, -14), 11: (-16, 2), 15: (-17, -5)}
-    for position, point in enumerate(points):
-        ax.annotate(str(position), point, xytext=shifts.get(position, (7, 3)), textcoords="offset points",
-                    fontsize=8.5, color=TINTA)
-    for position, identifier, offset in zip(pair, pair_ids, ((24, 12), (2, -22))):
-        ax.scatter(*points[position], s=210, facecolors="none", edgecolors=TINTA, linewidths=1.6, zorder=5)
-        ax.annotate(f"ID {identifier}", points[position], xytext=offset, textcoords="offset points", fontsize=8.5,
-                    fontweight="bold", ha="center")
     ax.set(xlim=(-2.25, 1.45), ylim=(-2.15, 2.55), xlabel="x₁ estandarizada", ylabel="x₂ estandarizada")
     ax.legend(loc="lower left", fontsize=8.5, handletextpad=.2)
     soft_grid(ax, axis="both")
-    panel(ax, "a", "16 puntos y su posición")
+    panel(ax, "a", "Ocho puntos por clase")
     for ax in (axes[0, 1], axes[1, 0]):
         ax.set_ylabel("Posición en el atlas")
     # b–f · Una matriz por mapa, con la misma escala de color y el mismo orden de puntos.
@@ -446,14 +432,11 @@ def atlas_figure(points, labels, grams, contrasts, pair=(0, 1), pair_ids=(143, 4
         for cls, (begin, size) in enumerate(((0, first), (first, len(labels) - first))):
             ax.add_patch(Rectangle((begin - .5, -1.25), size, .55, color=CLASS_COLORS[cls], clip_on=False))
             ax.add_patch(Rectangle((-1.25, begin - .5), .55, size, color=CLASS_COLORS[cls], clip_on=False))
-        # Los dos recuadros marcan la casilla del par seguido y su simétrica.
-        for row, column in (pair, pair[::-1]):
-            ax.add_patch(Rectangle((column - .5, row - .5), 1, 1, fill=False, edgecolor=TINTA, lw=1.8))
         ax.set(xticks=[0, 4, 8, 12, 15], yticks=[0, 4, 8, 12, 15])
         ax.tick_params(length=0, pad=3)
         ax.tick_params(axis="y", pad=13)
         gap = f"{contrasts[name]:+.3f}".replace("-", "−")
-        ax.set_xlabel(f"Δ = {gap}  ·  K({pair_ids[0]}, {pair_ids[1]}) = {_small(gram[pair])}", fontsize=9.5)
+        ax.set_xlabel(f"Δ = {gap}", fontsize=9.5)
         for spine in ax.spines.values():
             spine.set_visible(False)
         # El título se separa un poco más para dejar sitio a la franja de clases.
@@ -516,7 +499,7 @@ def phase_animation(angles, states, probabilities, x_readout, fidelity, concurre
 def harmonics_figure(t, curves, spectra, double, center):
     """Comparar la señal y sus frecuencias en el mismo orden de colores."""
     fig, (ax, freq) = plt.subplots(1, 2, figsize=(12, 4.4), layout="constrained")
-    panel(ax, "a", "Un corte por el ID 143")
+    panel(ax, "a", "Un corte horizontal")
     panel(freq, "b", "Armónicos de la fidelidad")
     ax.axvline(center % (2*np.pi), color=PIZARRA, lw=1, ls=":")
     ax.plot(np.r_[t, 2*np.pi], np.r_[double, double[0]], "--", color=PIZARRA, label="Escala doble")
@@ -565,8 +548,8 @@ def metric_path_animation(train, path, ellipses, ratios, amount, product_contour
     _scatter_classes(plane, *train, size=17, alpha=.45, legend=False)
     _plane(plane)
     plane.plot(*path.T, color=TINTA, ls="--", lw=1.4)
-    _ring(plane, path[0], "143", (10, 5))
-    _ring(plane, path[-1], "49", (10, -12))
+    _ring(plane, path[0], "A", (10, 5))
+    _ring(plane, path[-1], "B", (10, -12))
     marker, = plane.plot([], [], "*", ms=15, color=MORADO, mec="white", zorder=6)
     panel(zoom, "b", "Contorno local · K ≈ 0.99")
     zoom.set(xlim=(-.24, .24), ylim=(-.24, .24), aspect="equal",
@@ -599,3 +582,81 @@ def metric_path_animation(train, path, ellipses, ratios, amount, product_contour
         value.set_text(f"Razón = {ratios[i]:.2f}")
 
     return fig, update, len(path)
+
+
+def lift_circles(data, labels, threshold, heights):
+    """Levantar cada punto al paraboloide sin cambiar los colores ni la frontera en el plano."""
+    fig = plt.figure(figsize=(9.8, 4.4))
+    left = fig.add_axes([.075, .17, .33, .72])
+    right = fig.add_axes([.46, .08, .51, .88], projection="3d")
+    _scatter_classes(left, data, labels, size=23)
+    left.add_patch(Circle((0, 0), np.sqrt(threshold), fill=False, lw=1.8, ls="--", color=VERDE))
+    left.set(xlim=(-1.2, 1.2), ylim=(-1.2, 1.2), xlabel="x₁", ylabel="x₂", aspect="equal")
+    panel(left, "a", "Dos anillos en el plano")
+    soft_grid(left)
+    right.view_init(elev=17, azim=-52)
+    right.set(xlim=(-1.1, 1.1), ylim=(-1.1, 1.1), zlim=(0, 1.3), xlabel="x₁", ylabel="x₂")
+    right.tick_params(labelsize=8, pad=0)
+    right.set_box_aspect((1, 1, .8))
+    xx, yy = np.meshgrid([-1.08, 1.08], [-1.08, 1.08])
+    right.plot_surface(xx, yy, np.full_like(xx, threshold), alpha=.18, color=VERDE, shade=False)
+    title = fig.text(.72, .94, "", color=TINTA, ha="center", weight="bold")
+    fig.text(.72, .04, f"Plano verde  ·  z = {threshold:.2f}", ha="center", color=VERDE)
+    moving = []
+
+    def update(t):
+        while moving:
+            moving.pop().remove()
+        for group in (0, 1):
+            mask = labels == group
+            moving.append(right.scatter(*data[mask].T, t * heights[mask], color=CLASS_COLORS[group],
+                                        marker=CLASS_MARKERS[group], s=17, edgecolor="white", lw=.3,
+                                        depthshade=False))
+        title.set_text(f"b  ·  Altura z = {t:.2f} × (x₁² + x₂²)")
+
+    return fig, update, np.linspace(0, 1, 31)
+
+
+def bloch_map(vectors, fidelities, angles):
+    """Trayectorias reconstruidas a partir de las tres lecturas de Pauli."""
+    fig = plt.figure(figsize=(10.4, 4.1))
+    ax = fig.add_axes([.01, .02, .4, .94], projection="3d")
+    ax.view_init(elev=23, azim=42)
+    ax.set_box_aspect((1, 1, 1))
+    ax.set_axis_off()
+    u, v = np.mgrid[:2*np.pi:27j, :np.pi:15j]
+    ax.plot_wireframe(np.cos(u)*np.sin(v), np.sin(u)*np.sin(v), np.cos(v),
+                      color=PIZARRA, linewidth=.35, alpha=.23)
+    for axis, name in zip(np.eye(3), "XYZ"):
+        ax.plot(*np.outer([-1.04, 1.04], axis).T, color=PIZARRA, lw=.85)
+        ax.text(*(1.17*axis), name, color=TINTA, weight="bold")
+    ax.set_title("a · Trayectorias en la esfera de Bloch", fontsize=10, pad=-3)
+    ax2 = fig.add_axes([.49, .33, .48, .53])
+    panel(ax2, "b", "¿A qué distancia del inicio?")
+    for name, color, ls in zip(vectors, [AZUL, NARANJA, TINTA, VERDE], ["-", "--", ":", "-."]):
+        trace = vectors[name]
+        ax.plot(*trace.T, color=color, ls=ls, lw=2)
+        ax.scatter(*trace[len(trace)//3], color=color, s=37)
+        ax2.plot(angles/np.pi, np.arccos(np.sqrt(fidelities[name].clip(0, 1))),
+                 color=color, ls=ls, lw=2.4, label=name)
+    ax2.set(xlim=(0, 2), ylim=(-.08, 1.72), xticks=[0, .5, 1, 1.5, 2],
+            xlabel="Ángulo de giro / π", ylabel="Distancia (rad)",
+            yticks=[0, np.pi/4, np.pi/2], yticklabels=["0", "π/4", "π/2"])
+    ax2.legend(ncol=2, loc="upper center", bbox_to_anchor=(.5, -.23), fontsize=8, framealpha=.95)
+    soft_grid(ax2)
+    return fig
+
+
+def surfaces(gx, gy, gallery, anchor):
+    """Cada superficie reutiliza los valores de la rejilla del panel bidimensional."""
+    fig = plt.figure(figsize=(10.8, 3.7))
+    for j, i in enumerate((1, 3, 4)):
+        ax = fig.add_axes([j/3, .07, .33, .87], projection="3d", computed_zorder=False)
+        name, z, *_ = gallery[i]
+        ax.plot_surface(gx, gy, z, cmap=CMAP_MORADO, vmin=0, vmax=1, rcount=90, ccount=90)
+        ax.scatter(*anchor, 1.0, marker="*", s=100, color=NARANJA, edgecolor=TINTA, zorder=5)
+        ax.set(xlabel="x₁", ylabel="x₂", zlim=(0, 1.04), zticks=[0, .5, 1])
+        ax.tick_params(labelsize=8, pad=0)
+        ax.view_init(elev=32, azim=-62)
+        ax.set_title(name, fontsize=11, color=TINTA, pad=-4)
+    return fig

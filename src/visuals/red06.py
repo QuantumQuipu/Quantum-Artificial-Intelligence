@@ -5,13 +5,12 @@ import numpy as np
 from . import AZUL, NARANJA, MORADO, TINTA, VERDE, panel, soft_grid
 
 
-def puntos(ax, x, y, query):
+def puntos(ax, x, y):
     for label, color, symbol in [(0, AZUL, "o"), (1, NARANJA, "^")]:
         ax.scatter(*x[y == label].T, s=24, c=color, marker=symbol, ec="white", lw=.45)
-    ax.scatter(*query, marker="*", s=155, c=TINTA, ec="white", lw=.8, zorder=5)
 
 
-def aprendizaje(x, y, query, gx, gy, maps, memory, history, best):
+def aprendizaje(x, y, gx, gy, maps, memory, history, best):
     """Cada fotograma usa pesos y lecturas de la misma época."""
     fig, axes = plt.subplots(1, 3, figsize=(14, 4.55), layout="constrained")
     length = len(history)
@@ -32,8 +31,8 @@ def aprendizaje(x, y, query, gx, gy, maps, memory, history, best):
             ax.contourf(xx, yy, z, levels=[-np.inf, 0, np.inf], colors=[AZUL, NARANJA], alpha=.1)
             if z.min() < 0 < z.max():
                 ax.contour(xx, yy, z, levels=[0], colors=TINTA, linewidths=1.6)
-        puntos(a, x, y, query)
-        puntos(b, m[:-1], y, m[-1])
+        puntos(a, x, y)
+        puntos(b, m, y)
         a.set(xlabel="x₀", ylabel="x₁")
         b.set(xlabel="⟨Z₀⟩", ylabel="⟨Z₁⟩", xlim=(-1.05, 1.05), ylim=(-1.05, 1.05))
         for key, name, color in [('loss_train', 'Entrenamiento', AZUL), ('loss_val', 'Validación', NARANJA)]:
