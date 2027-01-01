@@ -36,5 +36,11 @@
     137,
     181
   ],
-  "shots_estudio": 8192
+  "shots_estudio": 8192,
+  "id_ejecucion": "5b23a0318ce24465ac58001731c91918",
+  "estado": "completa",
+  "tablas": {
+    "runs": "d79d9e5e158624540bd604e2028b3c52217a74f3a7274b5fe6269d633801ad8c",
+    "summary": "06f284e82d0355d4e646403cf86591f6e698d0baae447958d84986ae9fc9cb62"
+  }
 }

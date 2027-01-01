@@ -2,7 +2,7 @@
 
 Cada función recibe resultados ya calculados en el notebook y solo se ocupa de dibujarlos.
 El color sigue el código del laboratorio: azul para kernels, valores exactos y la clase 0;
-naranja para etiquetas, estimaciones con shots y la clase 1; verde para autovalores y fases;
+naranja para etiquetas, estimaciones con disparos y la clase 1; verde para autovalores y fases;
 morado para los parámetros del mapa y los multiplicadores que se optimizan.
 
 Las funciones terminadas en ``_story`` devuelven ``(fig, update)``, listos para
@@ -112,7 +112,7 @@ def gamma_story(gx, gy, points, labels, sweep, marks=(0.3, 1.5)):
     (índices de los vectores de soporte), train y val (exactitudes). El panel a dibuja la frontera
     del fotograma. El panel b revela, hasta el γ actual, la exactitud de entrenamiento, la de
     validación y la fracción de ejemplos que son vectores de soporte. marks señala los dos
-    valores de γ que compara la selección del benchmark.
+    valores de γ que compara la selección en validación.
     """
     fig, (ax_map, ax_curve) = plt.subplots(1, 2, figsize=(9, 4.4), layout="constrained",
                                            gridspec_kw={"width_ratios": [1, 1.15]})
@@ -269,7 +269,7 @@ def gram_figure(outcomes, exact, eigenvalues, pair=(0, 1), tolerance=1e-8):
 
 
 def estimate_figure(rows, draws, exact_value, shots, observed, exact_spectrum, sampled_spectrum):
-    """Estimación de fidelidades con shots finitos y su efecto en el espectro. Devuelve la figura.
+    """Estimación de fidelidades con un número finito de disparos y su efecto en el espectro. Devuelve la figura.
 
     rows: filas de la tabla qke_shots (par, shots, exacta, estimada, ic95_inf, ic95_sup).
     Panel a: estimación (naranja) con su intervalo de Wilson frente al valor exacto (azul) y a la
@@ -298,7 +298,7 @@ def estimate_figure(rows, draws, exact_value, shots, observed, exact_spectrum, s
         ax_ci.text(3100, k, f"par {name}", va="center", ha="left", fontsize=8.5, color=TINTA)
     ax_ci.plot([], [], color=AZUL, label="Exacta y banda teórica")
     ax_ci.errorbar([], [], [], fmt="o", color=NARANJA, capsize=3.5, label="Estimada · IC de Wilson")
-    ax_ci.set(xscale="log", xlim=(84, 6800), ylim=(0, 1), xlabel="Shots por par, S", ylabel="Fidelidad")
+    ax_ci.set(xscale="log", xlim=(84, 6800), ylim=(0, 1), xlabel="Disparos por par, S", ylabel="Fidelidad")
     ax_ci.set_xticks([128, 512, 2048], labels=["128", "512", "2048"])
     ax_ci.minorticks_off()
     soft_grid(ax_ci)
@@ -320,19 +320,19 @@ def estimate_figure(rows, draws, exact_value, shots, observed, exact_spectrum, s
                      arrowprops=dict(arrowstyle="<->", color=AZUL, linewidth=1.2))
     ax_hist.text(exact_value, top * 1.16, f"± error estándar = {error:.3f}", ha="center", va="bottom",
                  fontsize=8.5, color=AZUL)
-    note(ax_hist, f"nuestra tirada\n{int(round(observed * shots))} de {shots}", (observed, .01),
+    note(ax_hist, f"lote observado\n{int(round(observed * shots))} de {shots}", (observed, .01),
          (observed + 1.75 * error, top * .68))
     ax_hist.set(xlabel=f"Estimación con S = {shots}", ylabel="Probabilidad", ylim=(0, top * 1.42))
     soft_grid(ax_hist)
     ax_hist.legend(loc="upper right", fontsize=8.5)
-    panel(ax_hist, "b", f"{shots} shots: una binomial")
+    panel(ax_hist, "b", f"Binomial · {shots} disparos")
     # Panel c: el eje simétrico-logarítmico deja ver a la vez los negativos pequeños y los grandes.
     index = np.arange(1, len(exact_spectrum) + 1)
     negative = np.asarray(sampled_spectrum) < -1e-8
     ax_spec.axhspan(-1, 0, color=tint(NARANJA, .88), linewidth=0)
     ax_spec.axhline(0, color=TINTA, linewidth=.8)
     ax_spec.plot(index, exact_spectrum, "o-", color=AZUL, markersize=5, label="Exacta")
-    ax_spec.plot(index, sampled_spectrum, "o-", color=NARANJA, markersize=5, label=f"{shots} shots por par")
+    ax_spec.plot(index, sampled_spectrum, "o-", color=NARANJA, markersize=5, label=f"{shots} disparos por par")
     ax_spec.plot(index[negative], np.asarray(sampled_spectrum)[negative], "o", markersize=9, markerfacecolor="none",
                  color=TINTA, linewidth=0)
     ax_spec.set(yscale="symlog", ylim=(-.5, 12), xlabel="Autovalor (de menor a mayor)", ylabel="Autovalor λ",
@@ -347,7 +347,7 @@ def estimate_figure(rows, draws, exact_value, shots, observed, exact_spectrum, s
 
 
 def shots_story(exact, steps, rms, guide):
-    """Animación de una matriz de Gram que acumula shots. Devuelve (fig, update).
+    """Animación de una matriz de Gram que acumula disparos. Devuelve (fig, update).
 
     steps: un diccionario por fotograma con shots, matrix (estimación), error (norma de Frobenius
     de la diferencia con la exacta) y lambda_min. Panel a: matriz estimada (naranja). Panel b:
@@ -374,7 +374,7 @@ def shots_story(exact, steps, rms, guide):
     points_err, = ax_law.plot([], [], "o", color=NARANJA, markersize=4.5, label="Error de Frobenius")
     points_low, = ax_law.plot([], [], "s", color=VERDE, markersize=4, label="|λ mín| (negativo)")
     ax_law.set(xscale="log", yscale="log", xlim=(shots[0] * .75, shots[-1] * 1.35), ylim=(.008, 5),
-               xlabel="Shots por par, S", ylabel="Magnitud")
+               xlabel="Disparos por par, S", ylabel="Magnitud")
     soft_grid(ax_law, axis="both")
     ax_law.legend(loc="lower left", fontsize=8, ncols=1)
 
@@ -404,9 +404,9 @@ def alignment_figure(matrices, titles, scores, identity):
     # Paneles a–c: misma escala de color y misma permutación de ejemplos.
     for k, (ax, matrix, title) in enumerate(zip(axes[:3], matrices, titles)):
         image = matrix_panel(ax, matrix, split=len(matrix) // 2)
-        ax.set_xlabel("Índice de train")
+        ax.set_xlabel("Índice de entrenamiento")
         if k == 0:
-            ax.set_ylabel("Índice de train")
+            ax.set_ylabel("Índice de entrenamiento")
         else:
             ax.set_yticklabels([])
         panel(ax, "abc"[k], title)
@@ -430,7 +430,7 @@ def alignment_figure(matrices, titles, scores, identity):
     return fig
 
 
-# --------------------------------------------------------------------------- sección 5 · fronteras y benchmark
+# --------------------------------------------------------------------------- sección 5 · fronteras y comparación de modelos
 def boundaries_figure(gx, gy, points, labels, cases, columns=3, height=3.7, size=15):
     """Fronteras de varios clasificadores sobre la malla común. Devuelve la figura.
 
@@ -466,7 +466,7 @@ def boundaries_figure(gx, gy, points, labels, cases, columns=3, height=3.7, size
 
 
 def confusion_figure(truth, predictions):
-    """Matrices de confusión de varios modelos sobre el mismo conjunto de test. Devuelve la figura.
+    """Matrices de confusión de varios modelos sobre el mismo conjunto de prueba. Devuelve la figura.
 
     predictions: diccionario {modelo: predicción}. Las filas son la clase real y las columnas la
     predicha; la diagonal reúne los aciertos, que se cuentan bajo cada matriz.
@@ -490,7 +490,7 @@ def confusion_figure(truth, predictions):
 
 
 def comparison_figure(rows, families, markers=("s", "^", "D", "v", "P")):
-    """Exactitud de prueba de cada modelo en cada semilla, con media y desviación. Devuelve la figura.
+    """Exactitud de prueba de cada modelo en cada semilla, con media y desviación estándar. Devuelve la figura.
 
     rows: filas con seed, modelo y accuracy, como las de `compare_models`. families: diccionario
     {modelo: (familia, color)}. Cada símbolo es una semilla; el punto oscuro es la media y su
@@ -514,7 +514,7 @@ def comparison_figure(rows, families, markers=("s", "^", "D", "v", "P")):
                for k, seed in enumerate(seeds)]
     for family, color in dict.fromkeys(families.values()):
         handles.append(plt.Line2D([], [], marker="o", linestyle="", color=color, label=family))
-    handles.append(plt.Line2D([], [], marker="o", color=TINTA, label="media ± desviación estándar"))
+    handles.append(plt.Line2D([], [], marker="o", color=TINTA, label="media ± desviación estándar muestral"))
     ax.legend(handles=handles, loc="upper left", fontsize=8.5, ncols=2)
     ax.set_yticks(range(len(names)), names)
     ax.set(xlabel="Exactitud de prueba (%)", xlim=(66, 112), ylim=(len(names) - .45, -2.75),
@@ -560,9 +560,9 @@ def paired_figure(seeds, fixed, aligned, added=(), markers=("s", "^", "D", "v", 
     ax_gain.axhline(mean, color=TINTA, linewidth=1.4, linestyle="--")
     ax_gain.axhline(0, color=TINTA, linewidth=.8)
     ax_gain.set(xticks=position, xticklabels=[str(seed) for seed in seeds], xlabel="Semilla",
-                ylabel="Alineado − fijo (puntos)", ylim=(min(change.min(), mean - error) - 4, max(change.max(), mean + error) + 4))
+                ylabel="Alineado − fijo (puntos porcentuales)", ylim=(min(change.min(), mean - error) - 4, max(change.max(), mean + error) + 4))
     soft_grid(ax_gain)
-    panel(ax_gain, "b", f"Media {mean:+.2f} ± {error:.2f} puntos")
+    panel(ax_gain, "b", f"Media {mean:+.2f} ± {error:.2f} p. p.")
     return fig
 
 

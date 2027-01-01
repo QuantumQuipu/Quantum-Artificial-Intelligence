@@ -5,7 +5,7 @@ El color significa lo mismo que en las ecuaciones del notebook:
 - azul: la distribución objetivo q y cualquier valor exacto o teórico;
 - naranja: la distribución generada y las muestras; también la Born machine entrenada con el
   objetivo a la vista (QCBM);
-- morado: los ángulos del circuito y todo lo que depende del discriminador D_phi (el QGAN);
+- morado: los ángulos del circuito y todo lo que depende del discriminador D_phi (la QGAN original);
 - verde: los gradientes y, en las galerías, el marco de una muestra válida.
 
 Cada función dibuja una figura completa y la devuelve sin guardarla: el notebook decide el nombre
@@ -167,6 +167,11 @@ def target_gallery(valid, target):
     return fig
 
 
+def reference_label(name):
+    """En las secciones 1 y 3, las marginales se estiman con 192 muestras del objetivo."""
+    return "Bernoulli (192 muestras)" if name == "Bernoulli" else name
+
+
 def generator_scorecard(models, metrics, target, clip=.3):
     """Figura 2: tres generadores y las tres métricas, una fila por generador.
 
@@ -189,7 +194,7 @@ def generator_scorecard(models, metrics, target, clip=.3):
         ax.set(ylim=(0, clip * 1.08), xlim=(-.7, 15.7), ylabel="Probabilidad")
         ax.set_yticks([0, 1 / 6], ["0", "1/6"])
         soft_grid(ax)
-        ax.text(.99, .9, name, transform=ax.transAxes, ha="right", va="top", fontsize=10.5, fontweight="bold",
+        ax.text(.99, .9, reference_label(name), transform=ax.transAxes, ha="right", va="top", fontsize=10.5, fontweight="bold",
                 path_effects=HALO)
         if row == len(names) - 1:
             support_ticks(ax, valid, size=8)
@@ -214,17 +219,17 @@ def generator_scorecard(models, metrics, target, clip=.3):
         ax.text(ideal, len(names) - .42, "ideal", color=AZUL, fontsize=9, ha="right" if ideal else "left",
                 va="bottom")
         ax.set(xlim=(0, 1.3), ylim=(-.6, len(names) - .2), xticks=[0, .5, 1])
-        ax.set_yticks(heights, names if column == 1 else [""] * len(names))
+        ax.set_yticks(heights, [])
         direction = "menor" if rule == "min" else "mayor"
         panel(ax, letter, f"{title}\nMejor si es {direction}")
     return fig
 
 
 def collapse_dial(target, alpha, threshold=.025):
-    """Figura 3: mezcla entre el objetivo y el generador colapsado, y qué métrica se entera.
+    """Figura 3: efecto de mezclar el objetivo con el generador colapsado.
 
-    alpha es la fracción de masa trasladada a 0000 (0 = objetivo, 1 = colapso total) y threshold
-    la masa mínima para contar un modo como cubierto.
+    alpha es el peso de la componente concentrada en 0000. La masa neta añadida es 5·alpha/6.
+    Un modo cuenta como cubierto si su masa supera threshold.
     """
     target = np.asarray(target)
     valid = target > 0
@@ -236,7 +241,7 @@ def collapse_dial(target, alpha, threshold=.025):
     ax_p.set(ylim=(0, 1.05), xlim=(-.7, 15.7), ylabel="Probabilidad", xlabel="Patrón")
     support_ticks(ax_p, valid, size=8)
     soft_grid(ax_p)
-    panel(ax_p, "a", f"α = {alpha:.2f} · mezcla con el patrón 0000")
+    panel(ax_p, "a", f"α = {alpha:.2f} · masa neta añadida a 0000 = {5 * alpha / 6:.3f}")
     # Panel b: las fórmulas exactas de cada métrica en función de alpha (Ec. 2b).
     grid = np.linspace(0, 1, 401)
     covered = np.where(grid < 1 - 6 * threshold, 1.0, 1 / 6)
@@ -251,7 +256,7 @@ def collapse_dial(target, alpha, threshold=.025):
     ax_m.annotate(f"TVD = {5 * alpha / 6:.3f}", (alpha, 5 * alpha / 6), xytext=(-8 if alpha > .6 else 8, 8 if alpha < .2 else -14),
                   ha="right" if alpha > .6 else "left", textcoords="offset points",
                   fontsize=9.5, color=NARANJA, fontweight="bold")
-    ax_m.set(xlim=(0, 1.02), ylim=(0, 1.08), xlabel="Fracción colapsada α", ylabel="Valor de la métrica")
+    ax_m.set(xlim=(0, 1.02), ylim=(0, 1.08), xlabel="Peso α de la componente concentrada en 0000", ylabel="Valor de la métrica")
     soft_grid(ax_m)
     ax_m.legend(loc="center left", fontsize=8.5, bbox_to_anchor=(.02, .5))
     panel(ax_m, "b", "Solo la TVD crece con el colapso parcial")
@@ -261,7 +266,7 @@ def collapse_dial(target, alpha, threshold=.025):
 def independence_panels(target_cov, model_cov, product_tvd, floor, marks):
     """Figura 4: qué pierde un modelo de píxeles independientes.
 
-    target_cov y model_cov son las covarianzas 4 × 4 del objetivo y del baseline independiente;
+    target_cov y model_cov son las covarianzas 4 × 4 del objetivo y del modelo de Bernoulli estimado;
     product_tvd reúne la TVD de una rejilla de modelos producto, floor es la menor TVD encontrada y
     marks un diccionario rótulo -> TVD de los generadores de referencia.
     """
@@ -286,9 +291,9 @@ def independence_panels(target_cov, model_cov, product_tvd, floor, marks):
     ax_pix.set_aspect("equal")
     ax_pix.axis("off")
     panel(ax_pix, "a", "Parejas de píxeles")
-    # Paneles b y c: la misma escala de color para el objetivo y para el baseline independiente.
+    # Paneles b y c: la misma escala de color para el objetivo y para el modelo de Bernoulli estimado.
     for ax, matrix, letter, title, exact in ((ax_q, target_cov, "b", "Objetivo", True),
-                                             (ax_p, model_cov, "c", "Independiente", False)):
+                                             (ax_p, model_cov, "c", "Bernoulli\n(192 muestras)", False)):
         ax.imshow(matrix, cmap=CMAP_SIGNO, vmin=-.25, vmax=.25)
         for i in range(4):
             for j in range(4):
@@ -311,8 +316,8 @@ def independence_panels(target_cov, model_cov, product_tvd, floor, marks):
               fontweight="bold")
     for k, (name, value) in enumerate(marks.items()):
         ax_h.axvline(value, color=TINTA, linewidth=1.1, linestyle="--")
-        ax_h.text(value + .008, top * (.97 - .15 * (k % 2)), f"{name}\n{value:.3f}", color=TINTA, ha="left", va="top",
-                  fontsize=8.8)
+        ax_h.text(value + .008, top * (.97 - .15 * (k % 2)), f"{reference_label(name)}\n{value:.3f}",
+                  color=TINTA, ha="left", va="top", fontsize=8.8, path_effects=HALO)
     ax_h.set(xlim=(.36, 1.02), xlabel="TVD del modelo producto", ylabel="Modelos de la rejilla", ylim=(0, top))
     soft_grid(ax_h)
     panel(ax_h, "d", "Mejor TVD encontrada\nen la búsqueda local")
@@ -409,14 +414,14 @@ def tree_figure(initial, target, path="0011"):
 def gradient_routes(autograd, central, analytic):
     """Figura 6: el gradiente de la pérdida respecto de los 15 ángulos por tres rutas.
 
-    autograd viene de backpropagation sobre el circuito, central de diferencias centrales sobre el
+    autograd viene de retropropagación sobre el circuito, central de diferencias centrales sobre el
     producto clásico y analytic de la fórmula cerrada (Ec. 9a).
     """
     fig, (ax, ax_err) = plt.subplots(1, 2, figsize=(11, 3.5), layout="constrained", width_ratios=[1.9, 1])
     x = np.arange(15)
     prefixes = ["∅"] + [f"{prefix:0{level}b}" for level in range(1, 4) for prefix in range(2 ** level)]
-    # Panel a: barras verdes para backpropagation; los marcadores de las otras dos rutas caen encima.
-    ax.bar(x, autograd, color=VERDE, width=.7, label="Backpropagation (circuito)")
+    # Panel a: barras verdes para retropropagación; los marcadores de las otras dos rutas caen encima.
+    ax.bar(x, autograd, color=VERDE, width=.7, label="Retropropagación (circuito)")
     ax.plot(x, central, "x", color=TINTA, markersize=7, markeredgewidth=1.6, label="Diferencia central (árbol clásico)")
     ax.plot(x, analytic, "o", markerfacecolor="none", markeredgecolor=AZUL, markersize=10, markeredgewidth=1.4,
             label="Fórmula cerrada, Ec. (9a)")
@@ -435,9 +440,9 @@ def gradient_routes(autograd, central, analytic):
     # Panel b: la discrepancia entre rutas, en escala logarítmica.
     floor = 1e-17
     ax_err.semilogy(x, np.maximum(np.abs(autograd - central), floor), "x", color=TINTA, markeredgewidth=1.6,
-                    label="|backprop − central|")
+                    label="|retropropagación − central|")
     ax_err.semilogy(x, np.maximum(np.abs(autograd - analytic), floor), "o", markerfacecolor="none", markeredgecolor=AZUL,
-                    markeredgewidth=1.4, label="|backprop − Ec. (9a)|")
+                    markeredgewidth=1.4, label="|retropropagación − Ec. (9a)|")
     ax_err.set(xlabel="Índice del ángulo", ylabel="Diferencia absoluta", ylim=(1e-18, 1e-6), xticks=[0, 3, 7, 14])
     soft_grid(ax_err)
     ax_err.legend(loc="upper right", fontsize=8.5)
@@ -506,7 +511,7 @@ def training_film(path, history, target, draws, highlight=(3, 5)):
         for bar, height in zip(bars, p):
             bar.set_height(height)
         modes = int((p[valid] > .025).sum())
-        title.set_text(f"a · Paso {step:2d} de {len(path) - 1} · TVD = {tvd[step]:.3f} · {modes}/6 modos")
+        title.set_text(f"a · QCBM · paso {step:2d} · TVD = {tvd[step]:.3f} · {modes}/6 modos")
         tvd_line.set_data(steps[:step + 1], tvd[:step + 1])
         tvd_dot.set_data([step], [tvd[step]])
         mass_line.set_data(steps[:step + 1], mass[:step + 1])
@@ -524,7 +529,7 @@ def training_film(path, history, target, draws, highlight=(3, 5)):
 def probability_panels(snapshots, target, color=NARANJA, highlight=(), threshold=.025):
     """Figuras 8 y 16: probabilidades exactas en cuatro etapas, con la misma escala vertical.
 
-    snapshots es un diccionario paso -> distribución; color distingue QCBM (naranja) de QGAN (morado);
+    snapshots es un diccionario paso -> distribución; color distingue QCBM (naranja) de QGAN original (morado);
     highlight recuadra las barras que se quieren seguir y threshold dibuja el umbral de cobertura.
     """
     target = np.asarray(target)
@@ -630,7 +635,7 @@ def sampling_floor(distances, history):
     means = np.array([np.mean(v) for v in distances.values()])
     spread = np.array([np.std(v, ddof=1) for v in distances.values()])
     ax_s.errorbar(sizes, means, yerr=spread, fmt="o", color=NARANJA, markeredgecolor="white", markersize=8,
-                  capsize=3, label="Media ± 1 d.e.", zorder=3)
+                  capsize=3, label="Media ± desviación estándar", zorder=3)
     ax_s.annotate(f"× 4 muestras\n÷ {means[0] / means[-1]:.2f} en TVD", (sizes[-1], means[-1]), xytext=(-78, -34),
                   textcoords="offset points", fontsize=9, color=NARANJA,
                   arrowprops=dict(arrowstyle="-|>", color=NARANJA, lw=1))
@@ -657,7 +662,7 @@ def sampling_floor(distances, history):
     ax_t.set(xlabel="Paso de entrenamiento", ylabel="TVD", ylim=(.002, 1.2))
     soft_grid(ax_t)
     ax_t.legend(fontsize=8.5, loc="upper right")
-    panel(ax_t, "c", "La TVD exacta cae por debajo\ndel ruido típico de muestreo")
+    panel(ax_t, "c", "La TVD exacta cae por debajo\nde la fluctuación por muestreo")
     return fig
 
 
@@ -737,12 +742,12 @@ def frequency_panels(mode_rows, rows, floors, shots_options):
     """Figura 12: frecuencias por modo con dos presupuestos y TVD exacta frente a la medida.
 
     mode_rows y rows son las tablas frecuencias_por_modo y evaluacion_muestras; floors es un
-    diccionario muestras -> (media, desviación) de la TVD al muestrear el propio objetivo.
+    diccionario muestras -> (media, desviación estándar muestral) de la TVD al muestrear el propio objetivo.
     """
     styles = {"QCBM": dict(color=NARANJA, marker="o"), "Objetivo": dict(color=AZUL, marker="D"),
               "Bernoulli": dict(color=PIZARRA, marker="s"), "Uniforme": dict(color=tint(PIZARRA, .45), marker="v"),
               "Colapsado": dict(color=TINTA, marker="^")}
-    fig, axes = plt.subplots(1, 3, figsize=(11, 3.9), layout="constrained", width_ratios=[1, 1, 1.25])
+    fig, axes = plt.subplots(1, 3, figsize=(11.8, 3.9), layout="constrained", width_ratios=[1, 1, 1.25])
     x = np.arange(6)
     # Paneles a y b: frecuencia de cada modo válido. La banda azul es 1/6 ± 2 errores estándar (Ec. 10).
     for ax, letter, shots in zip(axes, "ab", shots_options):
@@ -752,8 +757,8 @@ def frequency_panels(mode_rows, rows, floors, shots_options):
         ax.axhline(1 / 6, color=AZUL, linewidth=1.4, linestyle="--")
         for name in ("QCBM", "Objetivo", "Bernoulli", "Colapsado"):
             values = np.array([row["frecuencia"] for row in group if row["modelo"] == name])
-            ax.plot(x, np.minimum(values, .33), linestyle="-", linewidth=1.1, markersize=6.5, label=name,
-                    markeredgecolor="white", markeredgewidth=.6, **styles[name])
+            ax.plot(x, np.minimum(values, .33), linestyle="-", linewidth=1.1, markersize=6.5,
+                    label=reference_label(name), markeredgecolor="white", markeredgewidth=.6, **styles[name])
             for k in np.flatnonzero(values > .33):
                 # El generador colapsado se sale de la escala en 0000: lo indicamos con su valor.
                 ax.annotate(f"↑ {values[k]:.2f}", (k + .12, .318), fontsize=9, color=TINTA, fontweight="bold")
@@ -762,7 +767,8 @@ def frequency_panels(mode_rows, rows, floors, shots_options):
                       family="monospace")
         soft_grid(ax)
         panel(ax, letter, f"{shots} muestras: banda de ±{2 * error:.3f}")
-    axes[0].legend(fontsize=8.5, loc="upper right", ncols=2, columnspacing=.7, handlelength=1.2)
+    axes[0].legend(fontsize=8, loc="upper right", bbox_to_anchor=(1, .86), ncols=2,
+                   columnspacing=.7, handlelength=1.2, frameon=True, framealpha=1, edgecolor="none")
     # Panel c: TVD exacta (rombo azul) y TVD medida con cada presupuesto, en eje logarítmico.
     ax = axes[2]
     order = ["QCBM", "Objetivo", "Bernoulli", "Uniforme", "Colapsado"]
@@ -784,14 +790,14 @@ def frequency_panels(mode_rows, rows, floors, shots_options):
             ax.plot([measured], [y + (.16 if shots == shots_options[0] else -.16)], "o", color=tones[shots],
                     markeredgecolor=TINTA, markeredgewidth=.6, markersize=7.5, zorder=4)
     ax.set(xscale="log", xlim=(.002, 1.3), ylim=(-.6, len(order) - .4), xlabel="TVD frente al objetivo")
-    ax.set_yticks(range(len(order)), order[::-1])
+    ax.set_yticks(range(len(order)), [reference_label(name).replace(" (", "\n(") for name in order[::-1]])
     ax.set_xticks([.003, .01, .03, .1, .3, 1], ["0.003", "0.01", "0.03", "0.1", "0.3", "1"])
     ax.minorticks_off()
     soft_grid(ax, axis="x")
     handles = [Line2D([], [], marker="D", color=AZUL, linestyle="", markersize=8, label="TVD exacta")]
     handles += [Line2D([], [], marker="o", color=tones[shots], markeredgecolor=TINTA, linestyle="", markersize=7.5,
                        label=f"Medida con {shots}") for shots in shots_options]
-    handles += [Patch(color=tones[shots_options[-1]], alpha=.3, label="Suelo de muestreo ± 1 d.e.")]
+    handles += [Patch(color=tones[shots_options[-1]], alpha=.3, label="Control ± desviación estándar")]
     ax.legend(handles=handles, fontsize=8.2, loc="lower left")
     panel(ax, "c", "TVD exacta y medida\nen los cinco generadores")
     return fig
@@ -812,7 +818,7 @@ def relay_rows(path, target):
 
 
 def collapse_film(qgan_path, born_path, target, threshold=.025, stride=2):
-    """Figura 13 (animación): el QGAN gana masa válida mientras pierde modos.
+    """Figura 13 (animación): la QGAN original gana masa válida mientras pierde modos.
 
     qgan_path y born_path son matrices pasos × 16 con las distribuciones exactas de cada generador;
     threshold es la masa mínima para contar un modo y stride el número de pasos entre fotogramas.
@@ -829,7 +835,7 @@ def collapse_film(qgan_path, born_path, target, threshold=.025, stride=2):
     ax_bars, ax_mass = fig.add_subplot(grid[0, 0]), fig.add_subplot(grid[0, 1])
     ax_relay, ax_modes = fig.add_subplot(grid[1, 0]), fig.add_subplot(grid[1, 1])
 
-    # Panel a: distribución del QGAN (morado), objetivo (marcas azules) y umbral de cobertura.
+    # Panel a: distribución de la QGAN original (morado), objetivo (marcas azules) y umbral de cobertura.
     bars, _ = probability_bars(ax_bars, qgan_path[0], target, color=MORADO)
     ax_bars.axhline(threshold, color=PIZARRA, linewidth=1, linestyle=":")
     ax_bars.set(ylim=(0, 1.1 * qgan_path.max()), xlim=(-.7, 15.7), ylabel="Probabilidad")
@@ -847,15 +853,15 @@ def collapse_film(qgan_path, born_path, target, threshold=.025, stride=2):
     ax_relay.set(xlabel="Paso", xlim=(-.5, len(steps) - .5))
     panel(ax_relay, "c", "Relevo: qué patrón concentra la masa")
 
-    # Paneles b y d: masa válida y número de modos del QGAN (morado) frente a la QCBM (naranja).
+    # Paneles b y d: masa válida y número de modos de la QGAN original (morado) frente a la QCBM (naranja).
     ax_mass.plot(born_steps, born_mass, color=NARANJA, linewidth=1.6, label="QCBM")
     ax_mass.plot(steps, mass, color=tint(MORADO, .7), linewidth=1.5)
-    mass_line, = ax_mass.plot([], [], color=MORADO, label="QGAN")
+    mass_line, = ax_mass.plot([], [], color=MORADO, label="QGAN original")
     mass_dot, = ax_mass.plot([], [], "o", color=MORADO, markeredgecolor="white", markersize=8)
     ax_mass.set(xlim=(-3, len(steps) + 2), ylim=(0, 1.06), ylabel="Masa válida", xlabel="Paso")
     soft_grid(ax_mass)
     ax_mass.legend(fontsize=8.5, loc="lower right")
-    panel(ax_mass, "b", "Masa en el soporte")
+    mass_title = ax_mass.set_title("", loc="left")
     ax_modes.step(born_steps, born_modes, where="post", color=NARANJA, linewidth=1.6)
     ax_modes.step(steps, modes, where="post", color=tint(MORADO, .7), linewidth=1.5)
     modes_line, = ax_modes.step([], [], where="post", color=MORADO)
@@ -869,7 +875,8 @@ def collapse_film(qgan_path, born_path, target, threshold=.025, stride=2):
         """Avanzar barras, mapa de relevo y curvas hasta el paso indicado."""
         for bar, height in zip(bars, qgan_path[step]):
             bar.set_height(height)
-        title.set_text(f"a · QGAN, paso {step:3d} · masa válida {mass[step]:.2f} · {modes[step]}/6 modos")
+        title.set_text(f"a · QGAN original · paso {step:3d} · {modes[step]}/6 modos")
+        mass_title.set_text(f"b · Masa válida = {mass[step]:.3f}")
         shown[:, :step + 1] = relay[:, :step + 1]
         image.set_data(shown)
         cursor.set_xdata([step, step])
@@ -883,10 +890,10 @@ def collapse_film(qgan_path, born_path, target, threshold=.025, stride=2):
 
 
 def trajectory_panels(qgan_path, born_history, adversarial, target, marks=(40, 80), threshold=.025):
-    """Figura 14: las dos trayectorias guardadas y los instantes en que el QGAN pierde diversidad.
+    """Figura 14: las dos trayectorias guardadas y los instantes en que la QGAN original pierde diversidad.
 
-    qgan_path es la matriz pasos × 16 del QGAN, born_history y adversarial las filas de métricas de
-    QCBM y QGAN, y marks los pasos que se señalan con una línea vertical.
+    qgan_path es la matriz pasos × 16 de la QGAN original, born_history y adversarial las filas de métricas de
+    QCBM y QGAN original, y marks los pasos que se señalan con una línea vertical.
     """
     target = np.asarray(target)
     valid = target > 0
@@ -906,15 +913,16 @@ def trajectory_panels(qgan_path, born_history, adversarial, target, marks=(40, 8
         ax_relay.text(step + (1 if step < len(qgan_path) - 1 else -1), -.72, f"paso {step}: {counts[step]}/6 modos",
                       fontsize=9, color=TINTA, fontweight="bold",
                       ha="left" if step < len(qgan_path) - 1 else "right", va="bottom")
-    ax_relay.set_title("a · QGAN: la masa salta de un patrón a otro en lugar de repartirse", loc="left", pad=20)
+    ax_relay.set_title("a · QGAN original · El patrón dominante cambia durante el entrenamiento",
+                       loc="left", pad=20)
     # Paneles b, c y d: TVD, masa válida y modos sobre el umbral de ambos generadores.
-    specs = [("tvd", "b", "TVD: la QCBM baja,\nel QGAN oscila", "TVD"),
+    specs = [("tvd", "b", "TVD de la QCBM y\nde la QGAN original", "TVD"),
              ("fraccion_valida", "c", "La masa válida sube", "Masa válida"),
              ("cobertura", "d", "La diversidad cae", "Modos sobre el umbral")]
     for column, (key, letter, title, ylabel) in enumerate(specs):
         ax = fig.add_subplot(grid[1, column])
         scale = 6 if key == "cobertura" else 1
-        for name, history, color in (("QCBM", born_history, NARANJA), ("QGAN", adversarial, MORADO)):
+        for name, history, color in (("QCBM", born_history, NARANJA), ("QGAN original", adversarial, MORADO)):
             x = [row["paso"] for row in history]
             y = [row[key] * scale for row in history]
             if key == "cobertura":
@@ -932,7 +940,8 @@ def trajectory_panels(qgan_path, born_history, adversarial, target, marks=(40, 8
                ylim=(-.25, 6.6) if key == "cobertura" else (-.03, 1.05))
         soft_grid(ax)
         if key == "tvd":
-            ax.legend(fontsize=8.5, loc="center right", bbox_to_anchor=(1, .3))
+            ax.legend(fontsize=8.5, loc="center right", bbox_to_anchor=(1, .3),
+                      frameon=True, framealpha=1, edgecolor="none")
         panel(ax, letter, title)
     return fig
 
@@ -949,27 +958,29 @@ def seed_panels(saved, target, threshold=.025):
     counts = np.array([mode_counts(saved[seed]["QGAN"], target, threshold) for seed in seeds])
     steps = np.arange(tvd["QCBM"].shape[1])
     fig, (ax_t, ax_m, ax_f) = plt.subplots(1, 3, figsize=(11, 3.8), layout="constrained", width_ratios=[1.25, 1.25, .8])
-    # Panel a: una línea fina por semilla, la media en trazo grueso y la banda de ±1 desviación estándar.
-    for name, color in (("QCBM", NARANJA), ("QGAN", MORADO)):
+    # El archivo de referencia guarda la QGAN original bajo la clave "QGAN".
+    series = (("QCBM", "QCBM", NARANJA), ("QGAN", "QGAN original", MORADO))
+    # Media ± una desviación estándar muestral entre semillas, con límite inferior en cero.
+    for name, label, color in series:
         mean, sd = tvd[name].mean(axis=0), tvd[name].std(axis=0, ddof=1)
         ax_t.plot(steps, tvd[name].T, color=color, linewidth=.7, alpha=.45)
-        ax_t.fill_between(steps, mean - sd, mean + sd, color=color, alpha=.16, linewidth=0)
-        ax_t.plot(steps, mean, color=color, label=f"{name} (media de 5)")
+        ax_t.fill_between(steps, np.maximum(0, mean - sd), mean + sd, color=color, alpha=.16, linewidth=0)
+        ax_t.plot(steps, mean, color=color, label=f"{label} (media de {len(seeds)})")
     ax_t.axhline(.625, color=PIZARRA, ls="--", lw=1.2, label="Uniforme (0.625)")
     ax_t.set(xlabel="Actualizaciones del generador", ylabel="TVD exacta", ylim=(-.03, 1.0))
     soft_grid(ax_t)
     ax_t.legend(fontsize=8.5, loc="center right", bbox_to_anchor=(1, .36))
     panel(ax_t, "a", "Cinco semillas, dos\ntrayectorias distintas")
-    # Panel b: modos sobre el umbral del QGAN, una fila por semilla (más oscuro = más modos).
+    # Panel b: modos sobre el umbral de la QGAN original, una fila por semilla (más oscuro = más modos).
     palette = ListedColormap([tint(MORADO, 1 - k / 6) for k in range(7)])
     image = ax_m.imshow(counts, aspect="auto", cmap=palette, norm=BoundaryNorm(np.arange(-.5, 7), 7),
                         interpolation="nearest")
     ax_m.set_yticks(range(len(seeds)), [f"semilla {seed}" for seed in seeds], fontsize=8.5)
     ax_m.set(xlabel="Actualizaciones del generador")
     fig.colorbar(image, ax=ax_m, ticks=range(7), pad=.02, label="Modos sobre el umbral")
-    panel(ax_m, "b", "El QGAN pierde modos\ncon las cinco semillas")
+    panel(ax_m, "b", "La QGAN original pierde\nmodos en las cinco semillas")
     # Panel c: TVD final de cada semilla (puntos) y su media (raya).
-    for k, (name, color) in enumerate((("QCBM", NARANJA), ("QGAN", MORADO))):
+    for k, (name, _, color) in enumerate(series):
         final = tvd[name][:, -1]
         ax_f.plot(np.full(len(final), k) + np.linspace(-.12, .12, len(final)), final, "o", color=color,
                   markeredgecolor="white", markersize=8)
@@ -978,7 +989,7 @@ def seed_panels(saved, target, threshold=.025):
                   fontweight="bold")
     ax_f.axhline(.625, color=PIZARRA, linewidth=1.2, linestyle="--")
     ax_f.set(xlim=(-.6, 1.6), ylim=(-.03, 1.0), ylabel=f"TVD en el paso {steps[-1]}")
-    ax_f.set_xticks([0, 1], ["QCBM", "QGAN"])
+    ax_f.set_xticks([0, 1], [label for _, label, _ in series], fontsize=8.5)
     soft_grid(ax_f)
     panel(ax_f, "c", "TVD final\npor semilla")
     return fig
@@ -987,10 +998,10 @@ def seed_panels(saved, target, threshold=.025):
 def adversary_comparison(born_history, gan_history):
     """Figura 18: TVD, masa válida y cobertura de ambos generadores, y qué dice su pérdida.
 
-    born_history y gan_history son las filas de train_generator para la QCBM y para el QGAN.
+    born_history y gan_history son las filas de train_generator para la QCBM y para la QGAN original.
     """
     fig, axes = plt.subplots(1, 4, figsize=(11, 3.6), layout="constrained")
-    series = (("QCBM", born_history, NARANJA), ("QGAN", gan_history, MORADO))
+    series = (("QCBM", born_history, NARANJA), ("QGAN original", gan_history, MORADO))
     # Paneles a, b y c: las tres métricas del laboratorio a lo largo del ajuste.
     specs = (("tvd", "a", "TVD", "TVD"), ("fraccion_valida", "b", "Masa válida", "Masa válida"),
              ("cobertura", "c", "Cobertura", "Cobertura sobre umbral"))
@@ -1010,7 +1021,7 @@ def adversary_comparison(born_history, gan_history):
                     linewidth=0, label="½√L ≤ TVD ≤ 2√L")
     for name, history, color in series:
         ax.loglog([row["loss_g"] for row in history], [row["tvd"] for row in history], "o", color=color,
-                  markersize=3.6, alpha=.8, label=f"{name}: su pérdida")
+                  markersize=3.6, alpha=.8, label=name)
     ax.set(xlabel="Pérdida del generador", ylabel="TVD", xlim=(2e-6, 3), ylim=(.002, 1.4))
     soft_grid(ax, axis="both")
     ax.legend(fontsize=8, loc="upper left")
@@ -1033,6 +1044,7 @@ def discriminator_panels(scores, path, target, losses, steps=(0, 40, 80, 120)):
     valid = target > 0
     path = np.asarray(path)
     fig = plt.figure(figsize=(11, 6.2), layout="constrained")
+    fig.suptitle("QGAN original · Discriminador entrenado y óptimo teórico")
     grid = fig.add_gridspec(2, len(steps), height_ratios=[1, .9])
     x = np.arange(16)
     # Fila superior: D de la red (barras moradas) y D* exacto (rombos azules) para cada patrón.

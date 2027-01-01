@@ -2,7 +2,7 @@
 import matplotlib.pyplot as plt
 import numpy as np
 
-from . import AZUL, NARANJA, MORADO, TINTA, VERDE, panel, soft_grid
+from . import AZUL, NARANJA, TINTA, VERDE, panel, soft_grid
 
 
 def puntos(ax, x, y):
@@ -23,7 +23,7 @@ def aprendizaje(x, y, gx, gy, maps, memory, history, best):
         for ax in axes:
             ax.clear()
         m, weights, bias = memory[epoch-1]
-        panel(a, "a", "Entrada · dos lunas")
+        panel(a, "a", "Dos lunas · entrenamiento")
         panel(b, "b", "Lecturas · recta aprendida")
         panel(c, "c", f"Pérdida · época {epoch:02d}")
         for ax, xx, yy, z in ((a, gx, gy, maps[epoch].reshape(gx.shape)),
@@ -40,7 +40,7 @@ def aprendizaje(x, y, gx, gy, maps, memory, history, best):
             c.plot(steps, curve, color=color, alpha=.18)
             c.plot(steps[:epoch], curve[:epoch], color=color, label=name)
             c.scatter(epoch, curve[epoch-1], color=color)
-        c.axvline(best, color=VERDE, ls="--", label=f"Elegida · {best}")
+        c.axvline(best, color=VERDE, ls="--", label=f"Mínimo de validación · época {best}")
         c.set(xlabel="Época", ylabel="Entropía cruzada", ylim=(0, 1.25*max(max(r['loss_val'], r['loss_train']) for r in history)))
         soft_grid(c)
         c.legend(fontsize=8, loc="upper right")
@@ -59,13 +59,13 @@ def cambios(fixed, moved, table):
         ax.axvline(7.5, color=TINTA, lw=.7)
         ax.axhline(7.5, color=TINTA, lw=.7)
     fig.colorbar(img, ax=[a, b], shrink=.76, label="Cambio de fidelidad")
-    panel(c, "c", "Prueba · semillas emparejadas")
+    panel(c, "c", "Una línea por semilla")
     names = ["Congelada", "Final", "Intermedia"]
     for seed in sorted({r["Semilla"] for r in table}):
         scores = [next(r["Prueba"] for r in table if r["Semilla"] == seed and r["Capa"] == name)
                   for name in names]
         c.plot(range(3), scores, "o-", lw=1.6, ms=5, label=str(seed))
-    c.set(xticks=range(3), xticklabels=names, ylabel="Exactitud", ylim=(0, 1.04))
+    c.set(xticks=range(3), xticklabels=names, ylabel="Exactitud de prueba (proporción)", ylim=(0, 1.04))
     c.tick_params(axis="x", labelsize=9)
     c.legend(ncol=3, fontsize=8, loc="lower center")
     soft_grid(c)

@@ -6,7 +6,8 @@ import os
 from pathlib import Path
 import platform
 
-from .sessions import output_path, project_root
+from .sessions import begin_lab, begin_replicas, output_path, project_root, record_table
+from .visuals import display_figure
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -25,8 +26,7 @@ def start_lab(number, libraries, **settings):
     info = {"python": platform.python_version(),
             "seed": SEED, "packages": {name: version(name) for name in libraries},
             **settings}
-    (out / "ejecucion.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
-    print(json.dumps(info, indent=2))
+    print(json.dumps(begin_lab(out, info), ensure_ascii=False, indent=2))
     plt.rcParams.update({"figure.dpi": 110, "axes.spines.top": False,
                          "axes.spines.right": False})
     return out
@@ -35,18 +35,22 @@ def start_lab(number, libraries, **settings):
 def save_figure(fig, out, name):
     """Guardar antes de mostrar y liberar la figura para ejecuciones largas."""
     fig.savefig(out / f"{name}.png", bbox_inches="tight")
-    plt.show()
+    display_figure(fig, name)
     plt.close(fig)
 
 
 def write_table(out, name, rows):
     if not rows:
         raise ValueError("La tabla requiere al menos una fila.")
+    if name == "runs":
+        begin_replicas(out)
     # newline vacío permite que csv controle los finales de línea también en Windows.
     with (out / f"{name}.csv").open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=rows[0].keys())
         writer.writeheader()
         writer.writerows(rows)
+    if name in ("runs", "summary"):
+        record_table(out, name)
 
 
 def moons_split(seed=SEED):

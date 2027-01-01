@@ -1,7 +1,9 @@
 """Ejecutar desde la raíz con uv run --locked python -m src.run 05 --mode workshop."""
 import argparse
-import re
+import ast
 import os
+import re
+from textwrap import dedent
 from time import perf_counter
 
 from .sessions import project_root
@@ -11,7 +13,59 @@ class NotebookSelectionError(ValueError):
     """No se pudo identificar el notebook del laboratorio."""
 
 
-def execute(root, lab, mode):
+def add_kernel_argument(parser):
+    def kernel_name(value):
+        if not re.fullmatch(r"[a-zA-Z0-9._-]+", value):
+            raise argparse.ArgumentTypeError("Usa letras ASCII, números, puntos, guiones o guiones bajos.")
+        return value
+
+    parser.add_argument(
+        "--kernel", metavar="NOMBRE", type=kernel_name, default="python3",
+        help="Kernel de Jupyter (por defecto: python3). Ejemplo: --kernel quantum-ai.",
+    )
+
+
+def execute_notebook(client, **kwargs):
+    from jupyter_client.kernelspec import NoSuchKernel
+
+    try:
+        return client.execute(**kwargs)
+    except NoSuchKernel as exc:
+        raise FileNotFoundError(
+            f"No se encontró el kernel de Jupyter {exc.name!r}. "
+            "Consulta los disponibles con 'uv run --locked jupyter kernelspec list' "
+            "y selecciona uno con --kernel."
+        ) from exc
+
+
+def set_mode(source, mode, filename):
+    """Cambiar solo el valor del selector, sin tocar ejemplos dentro de cadenas."""
+    if mode not in ("workshop", "full"):
+        raise ValueError("Elige workshop o full.")
+    error = f"Revisa el selector MODO de la primera celda de {filename}."
+    try:
+        statements = ast.parse(dedent(source)).body
+    except SyntaxError as exc:
+        raise NotebookSelectionError(error) from exc
+    # Solo una asignación directa a nivel de módulo, nunca un argumento o una variable local.
+    rows = [
+        node.lineno - 1 for node in statements
+        if isinstance(node, ast.Assign)
+        and any(isinstance(target, ast.Name) and target.id == "MODO" for target in node.targets)
+    ]
+    if len(rows) != 1:
+        raise NotebookSelectionError(error)
+    lines = source.split("\n")
+    row = rows[0]
+    line = lines[row]
+    match = re.fullmatch(r"""[ \t]*MODO[ \t]*=[ \t]*(['"])(full|workshop)\1[ \t]*(?:#.*)?\r?""", line)
+    if not match:
+        raise NotebookSelectionError(error)
+    lines[row] = line[:match.start(2)] + mode + line[match.end(2):]
+    return "\n".join(lines)
+
+
+def execute(root, lab, mode, kernel="python3"):
     pattern = f"{lab:02}_*.ipynb"
     matches = list((root / "notebooks").glob(pattern))
     if len(matches) != 1:
@@ -26,14 +80,9 @@ def execute(root, lab, mode):
     nb = nbformat.read(source, as_version=4)
     nb.metadata.pop("widgets", None)
     code = [cell for cell in nb.cells if cell.cell_type == "code"]
-    if mode not in ("workshop", "full"):
-        raise ValueError("Elige workshop o full.")
-    # La terminal sustituye solo el selector en memoria. El notebook define ambos presupuestos.
-    code[0].source, changes = re.subn(
-        r'^MODO = "(?:full|workshop)"$', f'MODO = "{mode}"', code[0].source, flags=re.MULTILINE
-    )
-    if changes != 1:
-        raise NotebookSelectionError(f"Revisa el selector MODO de la primera celda de {source.name}.")
+    if not code:
+        raise NotebookSelectionError(f"No hay celdas de código en {source.name}.")
+    code[0].source = set_mode(code[0].source, mode, source.name)
     for cell in code:
         cell.outputs = []
         cell.execution_count = None
@@ -57,20 +106,20 @@ def execute(root, lab, mode):
             print(f"  celda {number:02}   {elapsed:7.3f} s", flush=True)
 
     tick = start
-    client = NotebookClient(nb, kernel_name="python3", timeout=1800, force_raise_errors=True,
+    client = NotebookClient(nb, kernel_name=kernel, timeout=1800, force_raise_errors=True,
                             on_cell_start=before, on_cell_executed=after, record_timing=False)
     # Limitar el paralelismo de las bibliotecas de CPU durante la clase.
     env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1",
                MKL_NUM_THREADS="1", CUDA_VISIBLE_DEVICES="")
-    client.execute(cwd=str(source.parent), env=env)
+    execute_notebook(client, cwd=str(source.parent), env=env)
     if completed != list(range(1, len(code) + 1)):
         raise RuntimeError("La ejecución no cubrió todas las celdas de código.")
     print(f"Total {perf_counter() - start:.3f} s")
     return out
 
 
-def run(lab, mode):
-    return execute(project_root(), lab, mode)
+def run(lab, mode, kernel="python3"):
+    return execute(project_root(), lab, mode, kernel)
 
 
 def lab_number(value):
@@ -106,10 +155,11 @@ def main():
              "full      Ejecuta todo con presupuesto ampliado.\n"
              "Ambos modos actualizan results/.",
     )
+    add_kernel_argument(group)
     group.add_argument("-h", "--help", action="help", help="Muestra esta ayuda y termina.")
     args = parser.parse_args()
     try:
-        run(args.lab, args.mode)
+        run(args.lab, args.mode, args.kernel)
     except NotebookSelectionError as exc:
         parser.exit(1, f"{exc}\n")
     except FileNotFoundError as exc:
@@ -121,7 +171,7 @@ def main():
             raise
         parser.exit(1, f"Falta {exc.name}. Ejecuta estos comandos desde la raíz del proyecto:\n"
                     f"  uv sync --locked --python 3.12\n"
-                    f"  {parser.prog} {args.lab:02} --mode {args.mode}\n")
+                    f"  {parser.prog} {args.lab:02} --mode {args.mode} --kernel {args.kernel}\n")
 
 
 if __name__ == "__main__":

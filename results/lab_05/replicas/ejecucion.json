@@ -1,0 +1,51 @@
+{
+  "python": "3.12.16",
+  "seed": 42,
+  "packages": {
+    "pennylane": "0.43.3",
+    "torch": "2.8.0+cpu",
+    "scikit-learn": "1.7.2"
+  },
+  "backend": "default.qubit CPU",
+  "split": [
+    0.6,
+    0.2,
+    0.2
+  ],
+  "epochs": 30,
+  "batch_size": 24,
+  "seeds": [
+    42,
+    73,
+    101
+  ],
+  "learning_rates": {
+    "qnn": 0.035,
+    "mlp": 0.025
+  },
+  "gradient_shots": [
+    128,
+    512,
+    2048
+  ],
+  "modo": "full",
+  "semillas_estudio": [
+    42,
+    73,
+    101,
+    137,
+    181
+  ],
+  "epochs_estudio": 400,
+  "pasos_xor": 100,
+  "muestras_grad": 96,
+  "epocas_red": 80,
+  "paciencia": 25,
+  "mejora_minima": 0.001,
+  "id_ejecucion": "2a5eac15738d41cc957b4244b2d86737",
+  "estado": "completa",
+  "tablas": {
+    "runs": "e5e9bc924498c73bbe6b9e3f20cf80ffcd434dcc46fd2261f586423454877919",
+    "summary": "0a05d643fc3de41fa301a45ce1e79653fefe5140bfe4672dfc8ee31a5a71e978"
+  }
+}

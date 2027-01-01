@@ -41,5 +41,11 @@
   "muestras_grad": 96,
   "epocas_red": 80,
   "paciencia": 25,
-  "mejora_minima": 0.001
+  "mejora_minima": 0.001,
+  "id_ejecucion": "2a5eac15738d41cc957b4244b2d86737",
+  "estado": "completa",
+  "tablas": {
+    "runs": "e5e9bc924498c73bbe6b9e3f20cf80ffcd434dcc46fd2261f586423454877919",
+    "summary": "0a05d643fc3de41fa301a45ce1e79653fefe5140bfe4672dfc8ee31a5a71e978"
+  }
 }

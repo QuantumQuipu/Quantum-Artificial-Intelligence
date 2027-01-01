@@ -1,0 +1,58 @@
+{
+  "python": "3.12.16",
+  "seed": 42,
+  "packages": {
+    "qiskit": "2.2.3",
+    "qiskit-aer": "0.17.2",
+    "qiskit-machine-learning": "0.9.0",
+    "scikit-learn": "1.7.2",
+    "pennylane": "0.43.3",
+    "torch": "2.8.0+cpu"
+  },
+  "backend": "Qiskit Statevector y AerSimulator / PennyLane default.qubit",
+  "alignment_points": 24,
+  "alignment_evaluations": 35,
+  "seeds": [
+    42,
+    73,
+    101
+  ],
+  "c_grid": [
+    0.1,
+    1.0,
+    10.0
+  ],
+  "rbf_gamma_grid": [
+    0.3,
+    1.5
+  ],
+  "shots_pair": [
+    128,
+    512,
+    2048
+  ],
+  "modo": "full",
+  "semillas_estudio": [
+    42,
+    73,
+    101,
+    137,
+    181
+  ],
+  "budgets_estudio": [
+    1,
+    5,
+    10,
+    20,
+    35,
+    70,
+    140
+  ],
+  "disparos_swap": 8192,
+  "id_ejecucion": "fdac97757a584e7187471002a6b55df6",
+  "estado": "completa",
+  "tablas": {
+    "runs": "e1e6e24dbd693dac7d6bec3d37bdaeb1712829776c0263bc6d6a44e96fe7e79a",
+    "summary": "362cf242b274a027d0098c5cc938583436c19fb6a0a50edad823ee01326179de"
+  }
+}

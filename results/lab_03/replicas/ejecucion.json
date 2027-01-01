@@ -1,0 +1,39 @@
+{
+  "python": "3.12.16",
+  "seed": 42,
+  "packages": {
+    "qiskit": "2.2.3",
+    "qiskit-aer": "0.17.2",
+    "numpy": "2.2.6",
+    "scipy": "1.15.3"
+  },
+  "backend": "Qiskit Statevector y AerSimulator",
+  "budget": 120,
+  "vqe_shots_per_term": 1024,
+  "qaoa_shots": 1024,
+  "modo": "full",
+  "semillas_estudio": [
+    42,
+    73,
+    101,
+    137,
+    181
+  ],
+  "budgets_estudio": [
+    10,
+    20,
+    40,
+    60,
+    80,
+    120,
+    150,
+    250,
+    400
+  ],
+  "id_ejecucion": "4248099370924f0286dd02706fc6be07",
+  "estado": "completa",
+  "tablas": {
+    "runs": "8242da3b13aa3bce9641b3ac464f1853a38c9b88278a461d4fdd317e7a668937",
+    "summary": "8e4b8c19e55d63de9a072aa53a4240a0ac45f60f25432add4fc1ffb1cbb99155"
+  }
+}

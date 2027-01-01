@@ -38,11 +38,10 @@ def summarize(path, seeds):
 
 
 def write_summary(out, seeds):
+    from ..common import write_table
+
     data = summarize(out, seeds)
-    with (out/"summary.csv").open("w", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=data[0])
-        writer.writeheader()
-        writer.writerows(data)
+    write_table(out, "summary", data)
     return data
 
 

@@ -7,13 +7,14 @@
     "numpy": "2.2.6"
   },
   "backend": "Aer density_matrix",
-  "shots": [
+  "modo": "full",
+  "shots_ejemplos": [
     128,
     512,
-    1024,
     2048
   ],
-  "phase_errors": [
+  "shots_teletransporte": 1024,
+  "phase_errors_ejemplos": [
     0,
     0.05,
     0.1,
@@ -21,7 +22,21 @@
     0.35,
     0.5
   ],
-  "modo": "full",
+  "repeats_calibracion": 400,
+  "shots_estudio": [
+    32,
+    64,
+    128,
+    256,
+    512,
+    1024,
+    2048
+  ],
+  "phase_errors_estudio": [
+    0.05,
+    0.2,
+    0.5
+  ],
   "semillas_estudio": [
     42,
     73,
@@ -29,5 +44,11 @@
     137,
     181
   ],
-  "repeats_estudio": 1000
+  "repeats_estudio": 1000,
+  "id_ejecucion": "2eddd3c5ecf840eebd322e416746db0e",
+  "estado": "completa",
+  "tablas": {
+    "runs": "81245a969705ecaf5a1bdb245fb31e1a7d84dd7add226656bdab66bb1c7edf94",
+    "summary": "42c508a059b7c6039a7e8e9ed9ee1a862e8312e16dffd950454c33bb81529be8"
+  }
 }

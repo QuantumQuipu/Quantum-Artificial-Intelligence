@@ -1,0 +1,54 @@
+{
+  "python": "3.12.16",
+  "seed": 42,
+  "packages": {
+    "pennylane": "0.43.3",
+    "torch": "2.8.0+cpu",
+    "numpy": "2.2.6",
+    "scikit-learn": "1.7.2"
+  },
+  "backend": "PennyLane default.qubit; expectativas exactas y muestreo YY",
+  "yy_shots": 4,
+  "yy_repeticiones": 20000,
+  "yy_seed": 50,
+  "seeds": [
+    42,
+    73,
+    101,
+    137,
+    181
+  ],
+  "semillas_resumen": [
+    42,
+    73,
+    101
+  ],
+  "split_per_class": [
+    32,
+    12,
+    16
+  ],
+  "spread": 0.35,
+  "epochs": 35,
+  "batch_size": 16,
+  "lr": 0.04,
+  "transfer_seed": 3042,
+  "transfer_per_class": 24,
+  "modo": "full",
+  "semillas_estudio": [
+    42,
+    73,
+    101,
+    137,
+    181
+  ],
+  "epochs_estudio": 400,
+  "paciencia": 25,
+  "mejora_minima": 0.001,
+  "id_ejecucion": "9506cf47b2874dd1869aaa1b50da0bdc",
+  "estado": "completa",
+  "tablas": {
+    "runs": "d6acf15c26842d4d5083b36a76a320cce3d8dac07887ae097a9950018a3091d8",
+    "summary": "39d28133b9f7762b70a254103b3715af4ffeebb165778676382febe6e83aa3ec"
+  }
+}

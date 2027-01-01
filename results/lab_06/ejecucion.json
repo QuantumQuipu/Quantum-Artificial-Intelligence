@@ -48,5 +48,11 @@
     70,
     140
   ],
-  "disparos_swap": 8192
+  "disparos_swap": 8192,
+  "id_ejecucion": "fdac97757a584e7187471002a6b55df6",
+  "estado": "completa",
+  "tablas": {
+    "runs": "e1e6e24dbd693dac7d6bec3d37bdaeb1712829776c0263bc6d6a44e96fe7e79a",
+    "summary": "362cf242b274a027d0098c5cc938583436c19fb6a0a50edad823ee01326179de"
+  }
 }

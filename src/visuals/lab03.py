@@ -13,9 +13,8 @@ variacionales (trayectorias del optimizador).
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
 
-from . import (AZUL, CMAP_AZUL, CMAP_NARANJA, MORADO, NARANJA, PIZARRA, REJILLA, TINTA, VERDE,
+from . import (AZUL, CMAP_AZUL, CMAP_NARANJA, MORADO, NARANJA, PIZARRA, TINTA, VERDE,
                label_bars, panel, reference_line, soft_grid, tint)
 
 # Segunda trayectoria del optimizador: el mismo matiz morado, más oscuro, y otro marcador.
@@ -96,7 +95,8 @@ def landscape(theta, energies, runs, e0, names="AB", excited=-.5):
         steps = np.arange(1, len(values) + 1)
         ax_best.plot(steps, values, marker, ms=3.8, color=color, alpha=.38, ls="none")
         ax_best.step(steps, np.minimum.accumulate(values), where="post", color=color, lw=2.3)
-        ax_best.annotate(f"{name} · {_num(result.fun)} tras {len(values)} evaluaciones", (len(values), result.fun),
+        ax_best.annotate(f"{name} · mínimo {_num(values.min())} en la evaluación {values.argmin() + 1}",
+                         (len(values), values.min()),
                          xytext=(0, 9), textcoords="offset points", ha="right", fontsize=9, color=color)
     # La estrella marca el mínimo de la Ec. (6); queda debajo del marcador final de la búsqueda que llega.
     ax_map.plot(np.arctan(.25), 0, "*", ms=21, color="white", mec=TINTA, mew=1, zorder=4)
@@ -175,9 +175,9 @@ def families(theta, entangled, product, e0, run_entangled, run_product):
     for ax, energies, (result, _) in [(ax_ent, entangled, run_entangled), (ax_pro, product, run_product)]:
         image = _energy_map(ax, theta, energies)
         ax.plot(*_wrap(result.x), "*", ms=17, color="white", mec=TINTA, mew=1, zorder=4)
-        _tag(ax, f"mínimo {_num(result.fun)}", _wrap(result.x), (0, -19))
+        _tag(ax, f"final {_num(result.fun)}", _wrap(result.x), (0, -19))
     # Curva E = −2: dentro de ella solo hay estados que ningún producto puede igualar.
-    ax_ent.contour(theta, theta, entangled, levels=[run_product[0].fun], colors="white", linewidths=1.6)
+    ax_ent.contour(theta, theta, entangled, levels=[-2], colors="white", linewidths=1.6)
     _tag(ax_ent, "dentro: E < −2", _wrap(run_entangled[0].x), (0, 24))
     fig.colorbar(image, ax=[ax_ent, ax_pro], label="Energía exacta", ticks=[-2, -1, 0, 1, 2], shrink=.85, pad=.02)
     # Panel c: brecha del mejor valor acumulado respecto a E₀, en escala logarítmica.
@@ -186,7 +186,7 @@ def families(theta, entangled, product, e0, run_entangled, run_product):
         values = np.array([value for _, value in trace])
         gap = np.maximum(np.minimum.accumulate(values) - e0, floor)
         ax_gap.step(np.arange(1, len(gap) + 1), gap, where="post", color=color, lw=2.2, label=label)
-    ansatz_gap = run_product[0].fun - e0
+    ansatz_gap = -2 - e0  # Mínimo analítico del producto, Ec. (9).
     reference_line(ax_gap, ansatz_gap, f"brecha del ansatz {ansatz_gap:.4f}", color=AZUL)
     ax_gap.set(yscale="log", ylim=(floor / 3, 8), xlabel="Evaluación de energía", ylabel="Mejor energía − E₀")
     ax_gap.legend(loc="lower left")
@@ -241,7 +241,7 @@ def shots(repeated, e0, estimate, means, coefficients, shots_per_term, labels=("
     soft_grid(ax_var)
     panel(ax_run, "a", f"{below.sum()} de {len(energies)} réplicas caen bajo E₀")
     panel(ax_hist, "b", "La dispersión es la prevista")
-    panel(ax_var, "c", f"{labels[int(share.argmax())]} domina el ruido")
+    panel(ax_var, "c", f"{labels[int(share.argmax())]} domina la varianza")
     return fig
 
 
@@ -587,6 +587,9 @@ def depth_study(limits, scores):
         left.plot(limits, mean, marker=marker, color=color, ms=5, label=f"p = {depth}")
     left.axhline(2 / 16, ls=":", color=PIZARRA, label="uniforme 2/16")
     left.set(xlabel="Límite de evaluaciones", ylabel="P(C = 4)", ylim=(0, 1.11), xticks=limits)
+    # En la escala de 400 evaluaciones, separar las etiquetas de 10 y 20.
+    if max(limits) >= 400:
+        left.get_xticklabels()[0].set_ha("right")
     left.legend(ncols=2, loc="center right", bbox_to_anchor=(1, .31), fontsize=8.5)
     panel(left, "a", "Una capa se estabiliza cerca de 0.53")
     # Una línea por semilla permite distinguir la media de cada réplica.

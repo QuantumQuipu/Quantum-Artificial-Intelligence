@@ -12,39 +12,6 @@ from ..common import write_table
 from ..generative import BITS, bars_and_stripes, BornMachine, distribution_metrics, train_generator
 from ..qcnn import pair_observables, state_dataset, StateClassifier
 from ..qnn import fit_classifier, logits
-from ..reinforcement import parallel_episodes, make_policy, train_policy
-
-
-def _agents(config, seed):
-    """Una trayectoria de entrenamiento por política y evaluaciones independientes."""
-    runs, detail = [], []
-    budgets = config["budgets"]
-    scenarios = config["scenarios"]
-    for kind, name in (("cuantica", "Cuántica"), ("mlp", "MLP"), ("uniforme", "Uniforme")):
-        _, saved, resources = train_policy(
-            kind, seed, budgets, gamma=config["gamma"], batch_episodes=config["batch_episodes"],
-            lr=config["lr"], use_baseline=config["use_baseline"])
-        for step in (0, *budgets):
-            policy = make_policy(kind, seed)
-            if step and policy is not None:
-                policy.load_state_dict(saved[step])
-            start = perf_counter()
-            episodes = parallel_episodes(policy, scenarios)
-            elapsed = perf_counter() - start
-            train = resources.get(step, {})
-            training_seconds = train.get("segundos_train", 0.)
-            training_cost = train.get("estados_codificados_train", 0)
-            evaluation_cost = getattr(policy, "encoded_states", 0)
-            scores = [float(ep.rewards.sum()) for ep in episodes]
-            runs.append(dict(seed=seed, x=step, series=name, value=float(np.mean(scores)),
-                             seconds=training_seconds + elapsed, cost=training_cost + evaluation_cost,
-                             train_seconds=training_seconds, eval_seconds=elapsed,
-                             train_cost=training_cost, eval_cost=evaluation_cost,
-                             scenario_sd=float(np.std(scores, ddof=1))))
-            for scenario, score, ep in zip(scenarios, scores, episodes, strict=True):
-                detail.append(dict(seed=seed, x=step, series=name, scenario=scenario,
-                                   reward=score, terminated=ep.terminated, truncated=ep.truncated))
-    return runs, detail
 
 
 def _features(states):
@@ -52,7 +19,12 @@ def _features(states):
 
 
 def _robustness(config, seed):
-    """Cambiar la escala de un mismo conjunto de rotaciones reservadas."""
+    """Reutilizar un ajuste por semilla y contar expectativas escalares exactas.
+
+    El coste de cada fila incluye el ajuste y un nivel de prueba. Para sumar
+    niveles, contar el ajuste una sola vez. La extracción de la logística ya
+    está incluida en los tiempos de entrenamiento y evaluación.
+    """
     train = state_dataset(config["train_per_class"], seed=seed, spread=config["train_spread"])
     valid = state_dataset(config["val_per_class"], seed=seed + config["val_offset"],
                           spread=config["train_spread"])
@@ -62,9 +34,13 @@ def _robustness(config, seed):
     runs = []
     for name in ("QCNN", "PQC plano", "Logística"):
         start = perf_counter()
+        train_feature_seconds = 0.
         if name == "Logística":
-            model = LogisticRegression(C=config["logistic_C"]).fit(_features(train[0]), train[1])
-            epoch, fit_cost = None, 0
+            features = _features(train[0])
+            train_feature_seconds = perf_counter() - start
+            # Una expectativa por estado y observable. El ajuste clásico reutiliza la matriz.
+            model = LogisticRegression(C=config["logistic_C"]).fit(features, train[1])
+            epoch, fit_cost = None, features.size
         else:
             torch.manual_seed(seed)
             model = StateClassifier(hierarchical=name == "QCNN")
@@ -76,9 +52,12 @@ def _robustness(config, seed):
         fit_seconds = perf_counter() - start
         for spread, x, y in tests:
             start = perf_counter()
+            eval_feature_seconds = 0.
             if name == "Logística":
-                predictions = model.predict(_features(x))
-                eval_cost = 0
+                features = _features(x)
+                eval_feature_seconds = perf_counter() - start
+                predictions = model.predict(features)
+                eval_cost = features.size
             else:
                 predictions = (logits(model, x) >= 0).astype(int)
                 eval_cost = len(x)
@@ -87,6 +66,8 @@ def _robustness(config, seed):
             runs.append(dict(seed=seed, x=spread, series=name, value=hits / len(y),
                              seconds=fit_seconds + elapsed, cost=fit_cost + eval_cost,
                              train_seconds=fit_seconds, eval_seconds=elapsed, train_cost=fit_cost,
+                             train_feature_seconds=train_feature_seconds,
+                             eval_feature_seconds=eval_feature_seconds,
                              eval_cost=eval_cost, hits=hits, n=len(y), selected_epoch=epoch,
                              epochs_run=None if epoch is None else len(history),
                              late_gain=None if epoch is None else late_gain(history, config["patience"])))
@@ -145,8 +126,6 @@ def _generators(config, seed):
 def _publish(lab, results, out):
     """Una fila por semilla, serie y valor de la variable independiente."""
     write_table(out, "runs", [row for runs, _ in results.values() for row in runs])
-    if lab == "09":
-        write_table(out, "episodes", [row for _, detail in results.values() for row in detail])
     if lab == "08":
         data = {str(seed): frames for seed, (_, frames) in results.items()}
         text = json.dumps(data, separators=(",", ":"), allow_nan=False)
@@ -155,7 +134,7 @@ def _publish(lab, results, out):
 
 def run(lab, config, out):
     """Ejecutar las réplicas independientes sin afectar al generador global de Torch."""
-    study = {"07": _robustness, "08": _generators, "09": _agents}[lab]
+    study = {"07": _robustness, "08": _generators}[lab]
     threads = torch.get_num_threads()
     try:
         torch.set_num_threads(1)

@@ -168,14 +168,6 @@ def pauli_expectation(states, word):
     return _read_paulis(np.atleast_2d(states), (word,))[0]
 
 
-def bloch_vectors(states, wire):
-    """Medir X, Y y Z del mismo wire en un lote."""
-    if wire not in WIRES:
-        raise ValueError("Wire fuera del registro.")
-    words = tuple("I"*wire + op + "I"*(3-wire) for op in "XYZ")
-    return np.stack(_read_paulis(np.atleast_2d(states), words), axis=-1)
-
-
 def gate_layers(model):
     """Capas de puertas de un StateClassifier, en orden de aplicación y sin la carga del estado.
 
@@ -205,15 +197,6 @@ def gate_layers(model):
         # Las puertas de una capa actúan sobre wires distintos y conmutan entre sí.
         layers[level]["matrix"] = np.asarray(qml.matrix(gate, wire_order=WIRES)) @ layers[level]["matrix"]
     return layers
-
-
-def partial_gate(matrix, fraction):
-    """Potencia fraccionaria de una unitaria: aplica solo una fracción de la puerta."""
-    values, vectors = np.linalg.eig(matrix)
-    phases = np.angle(values)
-    # El autovalor -1 se lee siempre como fase +pi para que la trayectoria sea única.
-    phases[phases < -np.pi + 1e-9] += 2*np.pi
-    return (vectors * np.exp(1j * fraction * phases)) @ np.linalg.inv(vectors)
 
 
 def readout_observable(model):

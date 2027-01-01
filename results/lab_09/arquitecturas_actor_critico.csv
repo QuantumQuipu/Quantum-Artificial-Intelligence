@@ -1,0 +1,5 @@
+actor,entrada_actor,circuito,observables,skip_connection,params_cuanticos,params_actor,params_critico
+Lineal,x = obs / scales (4),—,—,True,0,4,4545
+MLP,x → Tanh (4→4),—,—,False,0,20,4545
+PQC puro,q(x) del circuito (4),"4 qubits · 2 capas (RY, RX, anillo CZ)","⟨X₀⟩, ⟨X₁⟩, ⟨X₂⟩, ⟨X₃⟩",False,16,20,4545
+Híbrido,"[x, q(x)] concatenados (8)","4 qubits · 2 capas (RY, RX, anillo CZ)","⟨X₀⟩, ⟨X₁⟩, ⟨X₂⟩, ⟨X₃⟩",True,16,24,4545

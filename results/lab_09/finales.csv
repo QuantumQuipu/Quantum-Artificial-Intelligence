@@ -1,0 +1,4 @@
+episodio,pasos,terminado,truncado,corte por presupuesto
+política uniforme,21,True,False,False
+límite de 3 pasos del entorno,3,False,True,False
+presupuesto de 3 interacciones,3,False,False,True

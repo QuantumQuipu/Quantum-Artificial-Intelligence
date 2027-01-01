@@ -1,0 +1,5 @@
+Actor,Prueba media,Desv.,Cumplen,Total
+Lineal,500.0,0.0,5,5
+MLP,500.0,0.0,5,5
+PQC puro,500.0,0.0,5,5
+Híbrido,500.0,0.0,5,5

@@ -1,7 +1,6 @@
 """Comparación final con los mismos datos para todos los clasificadores."""
 import matplotlib.pyplot as plt
-import numpy as np
-from . import AZUL, NARANJA, PIZARRA, TINTA, MORADO, VERDE, tint
+from . import AZUL, NARANJA, PIZARRA, TINTA, VERDE, tint
 
 
 def model_atlas(plane, rows):

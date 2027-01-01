@@ -157,6 +157,81 @@ def show_table(rows, columns=None, digits=3, title=None, best=None):
     display(Markdown((f"**{title}**\n\n" if title else "") + "\n".join(lines)))
 
 
+_ANIMATION_DESCRIPTIONS = {
+    "fase_relativa": "Al variar la fase relativa, las probabilidades en Z permanecen iguales hasta aplicar Hadamard.",
+    "giro_de_base": "Al girar juntos los ejes de medida, la correlación de Bell se mantiene y la de la mezcla cambia.",
+    "ramas": "Las cuatro ramas de la teletransportación recuperan el estado de entrada tras las correcciones de Bob.",
+    "canal_de_fase": "El canal de fase contrae el ecuador de la esfera de Bloch y deja fijos los polos.",
+    "muestreo": "La dispersión de las estimaciones de fidelidad se reduce al aumentar el número de mediciones.",
+    "suma_de_flechas": "Las amplitudes de Fourier se refuerzan al alinearse las flechas y se anulan al cerrar la cadena.",
+    "periodo_y_picos": "Los picos de Fourier se concentran en posiciones exactas cuando el período divide a 64.",
+    "fase_entre_rejilla": "Al desplazar la fase de 2/8 a 3/8, la probabilidad pasa de una barra a la siguiente.",
+    "resolucion_qpe": "Comparación de probabilidades exactas, frecuencias y errores al aumentar los bits de estimación de fase.",
+    "vqe_trayectorias": "Dos búsquedas de energía parten de puntos distintos. Una llega al mínimo y la otra se estanca.",
+    "shots_embudo": "Con más mediciones, las estimaciones de energía se agrupan a ambos lados del mínimo exacto.",
+    "qaoa_distribucion": "En el grafo de cuatro vértices, dos capas de QAOA concentran casi toda la masa en los cortes óptimos.",
+    "anillos_3d": "Al añadir el radio al cuadrado como tercera coordenada, un plano separa los dos anillos.",
+    "que_olvida": "Las codificaciones de base, ángulos y amplitudes responden de forma distinta al desplazar un punto.",
+    "escala_kernel": "Al aumentar la escala del mapa producto se acorta el período del paisaje de fidelidad.",
+    "paridad_zz": "El giro ZZ modifica la fase y el entrelazamiento sin cambiar las probabilidades en la base computacional.",
+    "geometria_en_movimiento": "Al mover el centro, el contorno local del mapa producto sigue circular y el del mapa ZZ cambia de forma.",
+    "regla_desplazamiento": "La mitad de la diferencia entre dos valores desplazados del coseno reproduce la pendiente de la tangente.",
+    "entrenamiento_frontera": "Evolución por época de la frontera de la QNN, las pérdidas y la exactitud en entrenamiento y validación.",
+    "plano_expectativas": "Una recta en el plano de las expectativas produce una frontera curva en las coordenadas de entrada.",
+    "qnn_dos_planos": "La frontera entre las dos lunas cambia durante el ajuste. El último fotograma recupera la época seleccionada.",
+    "margen_y_elevacion": "El margen lineal responde al coste de los errores. Una coordenada adicional permite separar los círculos.",
+    "frontera_gamma": "Al variar gamma en el kernel RBF cambian la frontera, los vectores de soporte y la exactitud.",
+    "gram_shots": "La matriz de Gram estimada se compara con la exacta al acumular mediciones por par.",
+    "retorno_e_intercambio": "Al coincidir los estados, las probabilidades de retorno a cero y de medir cero en el auxiliar llegan a uno.",
+    "tres_lecturas": "Al aumentar la dispersión de los giros en Y, las lecturas individuales de X y las de XX cambian. YY se conserva.",
+    "filtro_por_parches": "Los 16 parches del dígito ocho producen cuatro mapas de cuatro por cuatro valores.",
+    "pelicula_qcbm": "Al entrenar la QCBM, la masa de los seis patrones válidos aumenta y la distancia al objetivo disminuye.",
+    "pelicula_muestreo": "Incluso al muestrear el objetivo exacto, las frecuencias fluctúan. La distancia media cae al aumentar la muestra.",
+    "pelicula_qgan": "Entre los pasos 40 y 80 de la QGAN original crece la masa válida y disminuye el número de modos cubiertos.",
+    "convergencia_generadores": "Evolución de la distancia al objetivo, la cobertura y la norma del gradiente de la QCBM y las dos QGAN.",
+    "cartpole_replay": "Tres políticas parten del mismo estado y comparten los sorteos. Se comparan los empujes y el ángulo del poste.",
+    "retornos_atras": "El retorno se calcula desde la última transición hacia la primera. Con gamma más próximo a uno, las recompensas futuras pesan más.",
+    "mapas_en_entrenamiento": "Cambios de las fronteras de decisión y los retornos de la política cuántica y la red clásica durante el ajuste.",
+    "convergencia_actores": "Evolución del retorno de validación, la entropía y la norma del gradiente de los cuatro actores de PPO.",
+}
+
+
+def animation_description(name):
+    """Describir el proceso representado incluso si el lector no reproduce el GIF."""
+    return _ANIMATION_DESCRIPTIONS.get(name, str(name).replace("_", " "))
+
+
+def _display_image(obj, description):
+    """Conservar el formato de IPython y añadir una alternativa textual al mismo resultado."""
+    from IPython import get_ipython
+    from IPython.display import display
+
+    shell = get_ipython()
+    if shell is not None:
+        data, metadata = shell.display_formatter.format(obj)
+        formats = [key for key in data if key.startswith("image/")]
+        if formats:
+            for key in formats:
+                metadata.setdefault(key, {})["alt"] = description
+            data["text/plain"] = description
+            display(data, metadata=metadata, raw=True)
+            return
+    if isinstance(obj, plt.Figure):
+        plt.show()
+    else:
+        display(obj)
+
+
+def display_figure(fig, name):
+    """Mostrar una figura con los títulos de sus paneles como texto alternativo."""
+    titles = [fig.get_suptitle()]
+    for ax in fig.axes:
+        titles.extend(ax.get_title(loc=loc) for loc in ("left", "center", "right"))
+    panels = dict.fromkeys(" ".join(title.split()) for title in titles if title.strip())
+    description = ". ".join(panels) or str(name).replace("_", " ")
+    _display_image(fig, description)
+
+
 def show_animation(fig, update, frames, out, name, fps=10, dpi=80, hold=1.6, colors=128):
     """Guardar una animación como GIF en la carpeta de resultados y mostrarla.
 
@@ -168,16 +243,17 @@ def show_animation(fig, update, frames, out, name, fps=10, dpi=80, hold=1.6, col
     """
     from io import BytesIO
 
-    from IPython.display import Image as Embedded, display
+    from IPython.display import Image as Embedded
     from PIL import Image
 
     frames = list(range(frames)) if isinstance(frames, (int, np.integer)) else list(frames)
     if not frames:
         raise ValueError("La animación requiere al menos un fotograma.")
+    description = animation_description(name)
     if not ANIMATE:
         update(frames[-1])
         fig.savefig(Path(out) / f"{name}.png", dpi=dpi)
-        plt.show()
+        _display_image(fig, "Último fotograma. " + description)
         plt.close(fig)
         return
     size = tuple(int(side * dpi) for side in fig.get_size_inches())
@@ -208,7 +284,7 @@ def show_animation(fig, update, frames, out, name, fps=10, dpi=80, hold=1.6, col
     path = Path(out) / f"{name}.gif"
     durations = [round(1000 / fps)] * (len(images) - 1) + [round(1000 * hold)]
     images[0].save(path, save_all=True, append_images=images[1:], duration=durations, loop=0)
-    display(Embedded(data=path.read_bytes(), format="gif"))
+    _display_image(Embedded(data=path.read_bytes(), format="gif", alt=description), description)
 
 
 def check(answer, expected, hint="Vuelve a la figura o a la ecuación anterior.", tol=1e-6):
@@ -218,7 +294,6 @@ def check(answer, expected, hint="Vuelve a la figura o a la ecuación anterior."
     una secuencia numérica o una función que reciba la respuesta y devuelva True o False.
     """
     if answer is None:
-        print("… Pendiente · escribe tu predicción y vuelve a ejecutar la celda.")
         return None
     try:
         if callable(expected):

@@ -125,20 +125,6 @@ def frobenius_rms(exact, shots):
     return np.sqrt(2 * np.sum(p * (1 - p)) / shots)
 
 
-def psd_projection(matrix):
-    """Matriz semidefinida positiva más cercana en norma de Frobenius."""
-    values, vectors = np.linalg.eigh(np.asarray(matrix))
-    # Recortar los autovalores negativos equivale a proyectar sobre el cono semidefinido.
-    return (vectors * np.clip(values, 0, None)) @ vectors.T
-
-
-def centered_alignment(matrix, labels):
-    """Alineación tras centrar el kernel y las etiquetas con H = I − 11ᵀ/n."""
-    n = len(labels)
-    center = np.eye(n) - np.ones((n, n)) / n
-    return alignment(center @ np.asarray(matrix) @ center, center @ np.asarray(labels, dtype=float))
-
-
 def margin_summary(svc, kernel_train, labels):
     """Leer de una SVC ajustada sus multiplicadores, quién toca la cota y la anchura del margen.
 

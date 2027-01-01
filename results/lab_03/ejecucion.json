@@ -29,5 +29,11 @@
     150,
     250,
     400
-  ]
+  ],
+  "id_ejecucion": "4248099370924f0286dd02706fc6be07",
+  "estado": "completa",
+  "tablas": {
+    "runs": "8242da3b13aa3bce9641b3ac464f1853a38c9b88278a461d4fdd317e7a668937",
+    "summary": "8e4b8c19e55d63de9a072aa53a4240a0ac45f60f25432add4fc1ffb1cbb99155"
+  }
 }

@@ -2,7 +2,7 @@
 
 Cada función recibe resultados ya calculados en el notebook y solo se ocupa de dibujarlos.
 El color sigue el código del laboratorio: azul para la clase 0 y los valores exactos, naranja
-para la clase 1 y las estimaciones con shots, verde para fases y correlaciones, y morado para
+para la clase 1 y las estimaciones con mediciones repetidas, verde para fases y correlaciones, y morado para
 ángulos y parámetros entrenables. Los tres clasificadores heredan ese código: morado para la
 QCNN (parámetros entrenables), pizarra para el circuito plano (el control) y verde para la
 regresión logística (lee correlaciones).
@@ -12,11 +12,11 @@ Las funciones terminadas en ``_figure`` devuelven una figura estática. Las term
 """
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.colors import to_rgba
+from matplotlib.colors import LinearSegmentedColormap, to_rgba
 from matplotlib.patches import Circle, FancyBboxPatch, Rectangle
 
 from . import (AZUL, CMAP_AZUL, CMAP_SIGNO, MARFIL, MORADO, NARANJA, ORO, PIZARRA, REJILLA, TINTA, VERDE,
-               band, label_bars, note, panel, reference_line, soft_grid, tint)
+               band, panel, reference_line, soft_grid, tint)
 
 CLASS_COLORS = (AZUL, NARANJA)
 CLASS_NAMES = ("Clase 0 · producto", "Clase 1 · pares CZ")
@@ -35,12 +35,6 @@ def signed(value, digits=2):
     if float(text) == 0:
         text = text.replace("-", "")
     return text.replace("-", "−").replace(".", ",")
-
-
-def pauli_label(word):
-    """Convertir "XZII" en "X₀Z₁": solo se escriben las letras distintas de la identidad."""
-    return "".join(f"{letter}{wire}".translate(SUBSCRIPT) for wire, letter in enumerate(word)
-                   if letter != "I") or "I"
 
 
 # --------------------------------------------------------------------------- 1 · familias
@@ -178,8 +172,12 @@ def draw_circuit(ax, layers, blocks, dead=(), readout=0, font=7.5, legend=True):
             # Tras su última puerta, el qubit sigue existiendo pero ya no interviene en la lectura.
             ax.plot([stop, count + 1.3], [y, y], color=tint(PIZARRA, .45), lw=1.0, ls=(0, (2, 2.5)), zorder=1)
     for level, layer in enumerate(layers):
-        x = level + 1
         for name, wires, index in layer["gates"]:
+            x = level + 1
+            # En el plano las dos XX finales comparten capa. Separar sus conectores
+            # para que la línea larga de (3, 0) no atraviese las cajas de (1, 2).
+            if name == "IsingXX" and wires in ((1, 2), (3, 0)):
+                x += -.22 if wires == (1, 2) else .22
             lifeless = index in dead
             if len(wires) == 2:
                 # Las puertas de dos qubits unen sus wires con una línea vertical.
@@ -223,9 +221,9 @@ def circuits_figure(layers, jacobians, ranks):
     panel(ax_qcnn, "a", "QCNN: el bloque θ₁–θ₆ se repite en dos pares y cada par conserva un qubit")
     # Panel b: el circuito plano gasta un ángulo por puerta y mide el mismo qubit.
     draw_circuit(ax_flat, layers["PQC plano"], FLAT_BLOCKS, dead["PQC plano"], font=8)
-    panel(ax_flat, "b", f"Circuito plano: {len(dead['PQC plano'])} ángulos sin efecto")
+    panel(ax_flat, "b", f"Circuito plano: {len(dead['PQC plano'])} derivadas nulas")
 
-    # Panel c: sensibilidad cuadrática media de la lectura a cada ángulo, sobre los estados de prueba.
+    # Panel c: sensibilidad cuadrática media de la lectura a cada ángulo, sobre los estados de sondeo.
     positions = np.arange(12)
     for shift, name in ((-.2, "QCNN"), (.2, "PQC plano")):
         color, _, short = MODELS[name]
@@ -238,7 +236,7 @@ def circuits_figure(layers, jacobians, ranks):
             ax_bars.plot(positions[silent] + shift, np.full(len(silent), .03), "x", color=color, ms=7, mew=2, zorder=5)
     ax_bars.set(xticks=positions, xticklabels=[f"θ{k + 1}".translate(SUBSCRIPT) for k in positions],
                 xlabel="Ángulo entrenable", ylabel="Sensibilidad RMS  |∂⟨Z₀⟩/∂θ|")
-    ax_bars.plot([], [], "x", color=PIZARRA, ms=7, mew=2, ls="none", label="Derivada nula en todos los estados")
+    ax_bars.plot([], [], "x", color=PIZARRA, ms=7, mew=2, ls="none", label="Derivada nula en las 24 sondas")
     ax_bars.set_ylim(0, 1.02)
     ax_bars.legend(loc="upper right")
     soft_grid(ax_bars)
@@ -287,7 +285,7 @@ def training_figure(histories):
 
 
 def confusion_figure(labels, predictions):
-    """Matrices de confusión en test, una por clasificador.
+    """Matrices de confusión en prueba, una por clasificador.
 
     labels: etiquetas verdaderas. predictions: {nombre del modelo: etiquetas predichas}.
     Las filas son la clase verdadera y las columnas la predicha; la diagonal son los aciertos.
@@ -309,9 +307,9 @@ def confusion_figure(labels, predictions):
 
 
 def readout_figure(learned, labels, thresholds, reference=None):
-    """Pérdida por época y distribución de la lectura ⟨Z₀⟩ en test para los dos circuitos.
+    """Pérdida por época y distribución de la lectura ⟨Z₀⟩ en prueba para los dos circuitos.
 
-    learned: {nombre: (predicción, lecturas ⟨Z₀⟩ en test, historial)} de la semilla de clase.
+    learned: {nombre: (predicción, lecturas ⟨Z₀⟩ en prueba, historial)} de la semilla de clase.
     thresholds: {nombre: (umbral f* = −b/w, signo de w)} de la cabeza clásica.
     reference: {nombre: historial guardado} para comprobar que la ejecución reproduce la referencia.
     """
@@ -351,7 +349,7 @@ def readout_figure(learned, labels, thresholds, reference=None):
         side = "izquierda" if sign < 0 else "derecha"
         ax.annotate(f"umbral f* = {signed(threshold)}\nclase 1 a la {side}", (threshold, 1), xycoords=("data", "axes fraction"),
                     xytext=(6, -6), textcoords="offset points", va="top", fontsize=8.8, color=TINTA)
-        ax.set(xlabel="Lectura ⟨Z₀⟩ en test", ylabel="Estados", xlim=(-1.08, 1.08), ylim=(0, 1.5 * top))
+        ax.set(xlabel="Lectura ⟨Z₀⟩ en prueba", ylabel="Estados", xlim=(-1.08, 1.08), ylim=(0, 1.5 * top))
         soft_grid(ax)
         panel(ax, "cd"[col], f"{short} · lectura por clase")
     return fig
@@ -437,6 +435,34 @@ def seeds_figure(runs, level=1.1, example=42, total=48):
     soft_grid(ax_seed)
     wins = int(np.sum(qcnn > flat))
     panel(ax_seed, "b", f"La QCNN supera al plano en {wins} de {len(seeds)} semillas")
+    return fig
+
+
+def paired_transfer_figure(levels, seeds, accuracy):
+    """Exactitud por modelo y brecha emparejada. Cada matriz tiene forma (semillas, niveles)."""
+    fig, (a, b) = plt.subplots(1, 2, figsize=(11, 4), layout="constrained")
+    for name, values in accuracy.items():
+        color, marker, short = _model_style(name)
+        a.plot(levels, 100 * values.mean(axis=0), marker=marker, color=color, label=short)
+    ticks = [signed(x) for x in levels]
+    a.set(xlabel="Dispersión angular (rad)", ylabel="Exactitud media (%)", xticks=levels, xticklabels=ticks)
+    panel(a, "a", "Transferencia sin reajustar pesos")
+    soft_grid(a)
+    a.legend(fontsize=9)
+
+    # El blanco indica empate. Cada extremo usa el color del modelo que gana.
+    delta = 100 * (accuracy["QCNN"] - accuracy["PQC plano"])
+    limit = max(1, abs(delta).max())
+    colors = [MODELS["PQC plano"][0], "white", MODELS["QCNN"][0]]
+    cmap = LinearSegmentedColormap.from_list("diferencia", colors)
+    b.imshow(delta, cmap=cmap, vmin=-limit, vmax=limit, aspect="auto")
+    b.set(xticks=range(len(levels)), xticklabels=ticks, xlabel="Dispersión angular (rad)",
+          yticks=range(len(seeds)), yticklabels=seeds, ylabel="Semilla")
+    panel(b, "b", "QCNN menos circuito plano (puntos porcentuales)")
+    for (i, j), value in np.ndenumerate(delta):
+        label = f"{value:+.1f}".replace(".", ",") if value else "0"
+        b.text(j, i, label, ha="center", va="center",
+               color="white" if abs(value) > .7 * limit else TINTA)
     return fig
 
 

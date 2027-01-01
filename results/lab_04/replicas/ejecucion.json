@@ -1,0 +1,42 @@
+{
+  "python": "3.12.16",
+  "seed": 42,
+  "packages": {
+    "pennylane": "0.43.3",
+    "scikit-learn": "1.7.2"
+  },
+  "backend": "default.qubit",
+  "atlas_size": 16,
+  "kernel_scales": [
+    0.25,
+    4.0
+  ],
+  "modo": "full",
+  "semillas_estudio": [
+    42,
+    73,
+    101,
+    137,
+    181
+  ],
+  "scales_estudio": [
+    0.25,
+    0.5,
+    0.75,
+    1,
+    1.25,
+    1.5,
+    1.75,
+    2,
+    2.5,
+    3,
+    3.5,
+    4
+  ],
+  "id_ejecucion": "5bed6629856c41a79c2ce3c88a96a8c2",
+  "estado": "completa",
+  "tablas": {
+    "runs": "85398d17565e9edacfeae8251b4a95856d9d81ca47b1ae75f908d42f3ec001c0",
+    "summary": "3ca1b32de1eb8c210a99ff5d7457587982c1a9c57d5459b92d0999097ff632a3"
+  }
+}

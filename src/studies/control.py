@@ -1,85 +1,198 @@
-"""Actor-crítico con GAE y objetivo recortado. Las evaluaciones no reinician el entrenamiento."""
+"""Actor-crítico con GAE y objetivo recortado para comparar cuatro actores."""
 import gymnasium as gym
 import numpy as np
 import torch
 from torch import nn
 
+ACTORES = ("Lineal", "MLP", "PQC puro", "Híbrido")
+ACTION_RNG_OFFSET = 20_000
+
 
 def make_circuit():
-    """QNode por actor, con todas las entradas de un lote en paralelo."""
+    """QNode de cuatro qubits con dos capas de recarga de datos en paralelo."""
     import pennylane as qml
     device = qml.device("default.qubit", wires=4)
 
     @qml.qnode(device, interface="torch", diff_method="backprop")
-    def circuit(t, w, reload):
-        for j in range(4):
-            qml.RY(t[..., j], j)
-            qml.RX(w[j], j)
-            if reload:
-                qml.RY(t[..., j], j)
-        for j in range(4):
-            qml.CZ([j, (j+1) % 4])
+    def circuit(x, in_scales, angles):
+        for layer in range(angles.shape[0]):
+            t = (in_scales[layer] * x).atan()
+            for j in range(4):
+                qml.RY(t[..., j], wires=j)
+                qml.RX(angles[layer, j], wires=j)
+            for j in range(4):
+                qml.CZ(wires=[j, (j + 1) % 4])
         return tuple(qml.expval(qml.X(j)) for j in range(4))
 
     return circuit
 
 
+def make_critic():
+    """Crear un crítico independiente por ajuste con la misma arquitectura 4→64→64→1."""
+    return nn.Sequential(nn.Linear(4, 64), nn.Tanh(), nn.Linear(64, 64),
+                         nn.Tanh(), nn.Linear(64, 1))
+
+
 class Actor(nn.Module):
-    """Dos logits opuestos para preservar la simetría izquierda/derecha."""
+    """Dos logits opuestos sin sesgos para preservar la simetría impar izquierda/derecha."""
+
     def __init__(self, kind):
         super().__init__()
         self.kind = kind
         self.qnode_calls = 0
         self.qnode_grad_calls = 0
-        if kind == "MLP":
-            self.net = nn.Sequential(nn.Linear(4, 16, bias=False), nn.Tanh(),
-                                     nn.Linear(16, 1, bias=False))
-        else:
+        if kind == "Lineal":
+            self.net = nn.Linear(4, 1, bias=False)
+        elif kind == "MLP":
+            self.net = nn.Sequential(nn.Linear(4, 4, bias=False), nn.Tanh(),
+                                     nn.Linear(4, 1, bias=False))
+        elif kind in ("PQC puro", "Híbrido"):
             self.circuit = make_circuit()
-            self.angles = nn.Parameter(torch.ones(4) * .5)
-            self.head = nn.Linear(8, 1, bias=False)
+            self.in_scales = nn.Parameter(torch.ones(2, 4))
+            self.angles = nn.Parameter(torch.ones(2, 4) * .5)
+            in_features = 8 if kind == "Híbrido" else 4
+            self.head = nn.Linear(in_features, 1, bias=False)
+        else:
+            raise ValueError(f"Actor desconocido: {kind}")
+
+    def quantum_parameters(self):
+        if self.kind in ("PQC puro", "Híbrido"):
+            return (self.in_scales, self.angles)
+        return ()
 
     def forward(self, x):
-        if self.kind == "MLP":
+        if self.kind in ("Lineal", "MLP"):
             u = self.net(x)
         else:
-            # Cada decisión y cada minibatch de PPO ejecutan el circuito de cuatro qubits.
-            readings = self.circuit(x.atan(), self.angles, self.kind == "Recarga")
+            # Cada decisión y cada minibatch de PPO ejecutan el circuito multicapa de cuatro qubits.
+            readings = self.circuit(x, self.in_scales, self.angles)
             features = torch.stack(readings, dim=-1).to(x.dtype)
             self.qnode_calls += 1
             self.qnode_grad_calls += int(torch.is_grad_enabled())
-            u = self.head(torch.cat([x, features], dim=-1))
+            inputs = torch.cat([x, features], dim=-1) if self.kind == "Híbrido" else features
+            u = self.head(inputs)
         return torch.cat([-u, u], -1)
 
 
+def architecture_table():
+    """Resumen estructural y conteo exacto de parámetros de los cuatro actores."""
+    specs = {
+        "Lineal": ("x = obs / scales (4)", "—", "—", True),
+        "MLP": ("x → Tanh (4→4)", "—", "—", False),
+        "PQC puro": ("q(x) del circuito (4)", "4 qubits · 2 capas (RY, RX, anillo CZ)",
+                     "⟨X₀⟩, ⟨X₁⟩, ⟨X₂⟩, ⟨X₃⟩", False),
+        "Híbrido": ("[x, q(x)] concatenados (8)", "4 qubits · 2 capas (RY, RX, anillo CZ)",
+                    "⟨X₀⟩, ⟨X₁⟩, ⟨X₂⟩, ⟨X₃⟩", True),
+    }
+    with torch.random.fork_rng(devices=[]):
+        critic_params = sum(p.numel() for p in make_critic().parameters())
+        rows = []
+        for name in ACTORES:
+            actor = Actor(name)
+            entrada, circuito, observables, skip = specs[name]
+            q_params = sum(p.numel() for p in actor.quantum_parameters())
+            a_params = sum(p.numel() for p in actor.parameters())
+            rows.append({
+                "actor": name,
+                "entrada_actor": entrada,
+                "circuito": circuito,
+                "observables": observables,
+                "skip_connection": skip,
+                "params_cuanticos": q_params,
+                "params_actor": a_params,
+                "params_critico": critic_params,
+            })
+    return rows
+
+
+def draw_pqc():
+    """Diagrama en texto del circuito cuántico evaluado en el equilibrio."""
+    import pennylane as qml
+    with torch.random.fork_rng(devices=[]):
+        actor = Actor("PQC puro")
+        with torch.no_grad():
+            return qml.draw(actor.circuit)(torch.zeros(4), actor.in_scales, actor.angles)
+
+
+def _reference_pqc(x, in_scales, angles):
+    """Evolución independiente del vector de estado de cuatro qubits para verificación."""
+    bits = torch.cartesian_prod(*([torch.tensor([0, 1], dtype=torch.long)] * 4))
+    cz_ring = (-1.0) ** ((bits * bits.roll(-1, 1)).sum(-1)).to(x.dtype)
+    cz_ring = cz_ring.reshape(1, 2, 2, 2, 2).to(torch.cdouble)
+    state = torch.zeros((x.shape[0], 2, 2, 2, 2), dtype=torch.cdouble)
+    state[:, 0, 0, 0, 0] = 1.0
+    for layer in range(angles.shape[0]):
+        t = (in_scales[layer] * x).atan()
+        for j in range(4):
+            cy, sy = (t[:, j] / 2).cos(), (t[:, j] / 2).sin()
+            cx, sx = (angles[layer, j] / 2).cos(), (angles[layer, j] / 2).sin()
+            s0, s1 = state.select(j + 1, 0), state.select(j + 1, 1)
+            shape = (-1,) + tuple(1 for _ in range(3))
+            y0 = cy.reshape(shape) * s0 - sy.reshape(shape) * s1
+            y1 = sy.reshape(shape) * s0 + cy.reshape(shape) * s1
+            u0 = cx * y0 - 1j * sx * y1
+            u1 = -1j * sx * y0 + cx * y1
+            state = torch.stack((u0, u1), dim=j + 1)
+        state = state * cz_ring
+    return torch.stack(
+        [(state.conj() * state.flip(j + 1)).real.sum(dim=(1, 2, 3, 4)) for j in range(4)],
+        dim=-1,
+    )
+
+
 def verify_circuit():
-    """Verificar la reducción analítica frente a los cuatro qubits de PennyLane."""
+    """Contrastar la simetría y las derivadas en el equilibrio y en un lote aleatorio."""
     with torch.random.fork_rng(devices=[]):
         torch.manual_seed(42)
         x = torch.randn(32, 4, dtype=torch.double)
-        for name in ("Una carga", "Recarga"):
+        zero = torch.zeros(1, 4, dtype=torch.double)
+        weights = torch.linspace(.7, 1.3, len(x), dtype=torch.double).unsqueeze(-1)
+
+        for name in ACTORES:
             model = Actor(name).double()
-            # Solo aquí se usa la identidad analítica como control independiente.
-            t = x.atan()
-            a, b = t.sin(), t.cos()
-            z = b * model.angles.cos()
-            if name == "Recarga":
-                a, z = a*b + z*a, z*b - a*a
-            q = a * z.roll(1, -1) * z.roll(-1, -1)
-            ref = model.head(torch.cat([x, q], -1))
-            actual = model(x)[:, 1:]
-            torch.testing.assert_close(actual, ref)
-            for a, b in zip(torch.autograd.grad(actual.sum(), tuple(model.parameters())),
-                            torch.autograd.grad(ref.sum(), tuple(model.parameters()))):
-                torch.testing.assert_close(a, b)
+            is_quantum = name in ("PQC puro", "Híbrido")
+            with torch.no_grad():
+                preview = model(x)
+                at_zero = model(zero)
+            assert preview.shape == (len(x), 2)
+            assert model.qnode_calls == (2 if is_quantum else 0)
+            assert model.qnode_grad_calls == 0
+            torch.testing.assert_close(preview[:, 0], -preview[:, 1])
+            torch.testing.assert_close(at_zero, torch.zeros_like(at_zero))
+
+            out = model(x)
+            with torch.no_grad():
+                mirror = model(-x)
+            assert model.qnode_calls == (4 if is_quantum else 0)
+            assert model.qnode_grad_calls == (1 if is_quantum else 0)
+            torch.testing.assert_close(mirror, -out.detach())
+
+            grads = torch.autograd.grad((out[:, 1:] * weights).sum(), tuple(model.parameters()))
+            for g in grads:
+                assert torch.isfinite(g).all()
+                assert (g.abs() > 1e-7).all()
+
+            if is_quantum:
+                # En el origen la simetría fija ambos logits para cualquier valor de los pesos.
+                zero_grads = torch.autograd.grad(model(zero)[0, 1], tuple(model.parameters()))
+                for g in zero_grads:
+                    torch.testing.assert_close(g, torch.zeros_like(g))
+
+                q_ref = _reference_pqc(x, model.in_scales, model.angles)
+                ref_in = torch.cat([x, q_ref], -1) if name == "Híbrido" else q_ref
+                ref = model.head(ref_in)
+                torch.testing.assert_close(out[:, 1:], ref)
+                ref_grads = torch.autograd.grad((ref * weights).sum(), tuple(model.parameters()))
+                for ga, gb in zip(grads, ref_grads):
+                    torch.testing.assert_close(ga, gb)
 
 
-def evaluate(actor, scenarios, scales):
-    """Cada escenario tiene un estado inicial y un flujo de acciones independientes."""
+def evaluate(actor, scenarios, scales, *, action_rng_offset=ACTION_RNG_OFFSET):
+    """Repetir el estado inicial y los sorteos uniformes de cada escenario sin gradientes."""
     envs = [gym.make("CartPole-v1") for _ in scenarios]
     try:
         obs = np.stack([env.reset(seed=s)[0] for s, env in zip(scenarios, envs)])
-        draws = np.stack([np.random.default_rng(s + 20000).random(500) for s in scenarios])
+        draws = np.stack([np.random.default_rng(s + action_rng_offset).random(500) for s in scenarios])
         scores = np.zeros(len(envs), dtype=int)
         active = list(range(len(envs)))
         with torch.no_grad():
@@ -100,17 +213,46 @@ def evaluate(actor, scenarios, scales):
             env.close()
 
 
-def train(kind, seed, cfg):
+def actor_checkpoint(actor, seed, cfg, scores):
+    """Conservar el actor final y los datos necesarios para repetir su prueba en CPU."""
+    return {
+        "kind": actor.kind,
+        "seed": int(seed),
+        "state_dict": {k: v.detach().cpu().clone() for k, v in actor.state_dict().items()},
+        "scales": torch.tensor(cfg["scales"]),
+        "budget": int(cfg["budgets"][-1]),
+        "validation": list(cfg["validation"]),
+        "test": list(cfg["test"]),
+        "action_rng_offset": ACTION_RNG_OFFSET,
+        "test_returns": scores.tolist(),
+    }
+
+
+def load_actor(path, kind, seed):
+    """Cargar una copia independiente del actor PPO y los metadatos de su prueba final."""
+    data = torch.load(path, map_location="cpu", weights_only=True)[kind, seed]
+    if (data["kind"], data["seed"]) != (kind, seed):
+        raise ValueError("El actor o la semilla no coinciden con la entrada solicitada.")
+    # La inicialización temporal de la red no debe afectar a los sorteos posteriores.
+    with torch.random.fork_rng(devices=[]):
+        actor = Actor(kind)
+    actor.load_state_dict(data.pop("state_dict"))
+    return actor.eval(), data
+
+
+def train(kind, seed, cfg, *, return_checkpoint=False):
+    """Ajustar un actor y, si se solicita, devolver también los pesos de la prueba final."""
     torch.set_num_threads(1)
     torch.manual_seed(seed)
     actor = Actor(kind)
-    critic = nn.Sequential(nn.Linear(4, 64), nn.Tanh(), nn.Linear(64, 64),
-                           nn.Tanh(), nn.Linear(64, 1))
+    critic = make_critic()
     opt = torch.optim.Adam(actor.parameters(), lr=cfg["lr"])
     fit = torch.optim.Adam(critic.parameters(), lr=cfg["critic_lr"])
     scales = torch.tensor(cfg["scales"])
     count, horizon = cfg["envs"], cfg["horizon"]
     size = count * horizon
+    if return_checkpoint and (cfg["budgets"][-1] < size or cfg["budgets"][-1] % size):
+        raise ValueError("El presupuesto final debe cubrir un número entero de lotes.")
     gamma = cfg["gamma"]
     envs = [gym.make("CartPole-v1") for _ in range(count)]
     rows, details = [], []
@@ -179,6 +321,8 @@ def train(kind, seed, cfg):
                                      gradient=np.mean(gradients), lr=cfg["lr"]*factor))
                     details.extend(dict(seed=seed, series=kind, x=step, split=split,
                                         scenario=s, reward=int(r)) for s, r in zip(scenarios, scores))
+                    if split == "prueba" and return_checkpoint:
+                        return rows, details, actor_checkpoint(actor, seed, cfg, scores)
         return rows, details
     finally:
         for env in envs:

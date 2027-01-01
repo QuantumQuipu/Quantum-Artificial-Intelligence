@@ -1,12 +1,11 @@
 """Figuras del laboratorio 04 · Quantum Feature Maps."""
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.colors import BoundaryNorm
 from matplotlib.patches import Circle, FancyArrowPatch, Rectangle
 
 from ..encoding import basis_state, amplitude_state, amplitude_states, angle_states, product_xz
-from . import (AZUL, CMAP_AZUL, CMAP_MORADO, MORADO, NARANJA, PIZARRA, REJILLA, TINTA, VERDE,
-               label_bars, note, panel, reference_line, soft_grid, tint)
+from . import (AZUL, CMAP_MORADO, MORADO, NARANJA, PIZARRA, REJILLA, TINTA, VERDE,
+               label_bars, panel, soft_grid, tint)
 
 CLASS_COLORS, CLASS_MARKERS = (AZUL, NARANJA), ("o", "^")
 KETS2 = ("|00⟩", "|01⟩", "|10⟩", "|11⟩")
@@ -105,6 +104,11 @@ def moons_figure(train, val, lines=()):
     return fig
 
 
+def _sign_bits(points):
+    """Un bit por coordenada, de izquierda a derecha. A cada coordenada nula le corresponde un 1."""
+    return (np.asarray(points) >= 0).astype(int)
+
+
 def encodings_figure(basis, angle, amplitude, point, vector, factor=5):
     """Tres codificaciones (arriba) y lo que olvida cada una (abajo).
 
@@ -112,7 +116,7 @@ def encodings_figure(basis, angle, amplitude, point, vector, factor=5):
     point es el dato de la codificación angular y vector el de la codificación de amplitudes.
     factor es el múltiplo con el que se compara el vector para mostrar que la norma se pierde.
     """
-    fig, axes = plt.subplots(2, 3, figsize=(10.6, 6.5), layout="constrained",
+    fig, axes = plt.subplots(2, 3, figsize=(13.2, 6.5), layout="constrained",
                              gridspec_kw={"height_ratios": [1, 1.12]})
     index = np.arange(4)
     # Fila superior: las cuatro amplitudes (reales en los tres casos) de cada estado.
@@ -132,23 +136,25 @@ def encodings_figure(basis, angle, amplitude, point, vector, factor=5):
 
     # d · Base: un bit de signo por coordenada reparte el plano en cuatro celdas con un mismo estado.
     ax = axes[1, 0]
-    for (x0, y0), text in zip(((0, 0), (0, -2.7), (-2.7, 0), (-2.7, -2.7)), ("00", "01", "10", "11")):
-        chosen = text == "01"
+    point_bits = _sign_bits(point)
+    for x0, y0 in ((0, 0), (0, -2.7), (-2.7, 0), (-2.7, -2.7)):
+        bits = _sign_bits((x0 + 1.35, y0 + 1.35))
+        chosen = np.array_equal(bits, point_bits)
         ax.add_patch(Rectangle((x0, y0), 2.7, 2.7, color=tint(MORADO, .55 if chosen else .9), zorder=0))
-        ax.text(x0 + 1.35, y0 + (2.25 if y0 == 0 else .4), f"|{text}⟩", ha="center", fontsize=11,
+        ax.text(x0 + 1.35, y0 + (2.25 if y0 == 0 else .4), f"|{bits[0]}{bits[1]}⟩", ha="center", fontsize=11,
                 color=TINTA, fontweight="bold" if chosen else "normal")
     ax.axhline(0, color=PIZARRA, lw=1)
     ax.axvline(0, color=PIZARRA, lw=1)
     twin = np.array([1.9, -.45])
     ax.scatter(*point, s=60, color=MORADO, edgecolors=TINTA, zorder=4)
     ax.scatter(*twin, s=60, color="white", edgecolors=TINTA, zorder=4)
-    ax.annotate(f"({point[0]:g}, {point[1]:g})", point, xytext=(-4, -15), textcoords="offset points",
+    ax.annotate(f"({point[0]:g}, {point[1]:g})", point, xytext=(2, -15), textcoords="offset points",
                 fontsize=9, ha="center")
-    ax.annotate(f"({twin[0]:g}, {twin[1]:g})", twin, xytext=(0, 8), textcoords="offset points",
+    ax.annotate(f"({twin[0]:g}, {twin[1]:g})", twin, xytext=(0, -15), textcoords="offset points",
                 fontsize=9, ha="center")
     _plane(ax, labels=False)
     ax.set(xlabel="x₁", ylabel="x₂", xticks=[-2, 0, 2], yticks=[-2, 0, 2])
-    panel(ax, "d", "Se pierde el detalle de la celda")
+    panel(ax, "d", "Bits de signo · 1 si xⱼ ≥ 0")
 
     # e · Ángulos: cada coordenada es el ángulo de un qubit en el corte XZ de la esfera de Bloch.
     ax = axes[1, 1]
@@ -185,12 +191,12 @@ def encodings_figure(basis, angle, amplitude, point, vector, factor=5):
     ax.set(xticks=index, xticklabels=[f"x{chr(8320 + k)}" for k in index], ylabel="Componente sin normalizar")
     ax.legend(loc="upper left", fontsize=8.5)
     soft_grid(ax)
-    panel(ax, "f", "Se pierde la norma (y el signo)")
+    panel(ax, "f", "Se pierden la norma y el signo global")
     return fig
 
 
 def forgetting_animation(background=None, scale=3.0, steps=15, pause=3):
-    """Un dato recorre el plano mientras sus dos codificaciones se mueven en paralelo.
+    """Un dato recorre el plano mientras sus tres codificaciones se mueven en paralelo.
 
     El recorrido tiene tres tramos de ``steps`` pasos: alejarse del origen por un rayo,
     dar media vuelta hasta el punto opuesto y desplazarse un período 2π/scale en x₁.
@@ -216,7 +222,7 @@ def forgetting_animation(background=None, scale=3.0, steps=15, pause=3):
 
     # Una ejecución por lote y lectura, antes de generar los fotogramas.
     # El primer bit corresponde a x₁. Preparamos una sola vez cada cadena distinta.
-    bits, ix = np.unique((path >= 0).astype(int), axis=0, return_inverse=True)
+    bits, ix = np.unique(_sign_bits(path), axis=0, return_inverse=True)
     basis = np.array([basis_state(b) for b in bits])[ix]
     k_base = abs(np.sum(basis[start].conj() * basis, axis=1)) ** 2
     amp = amplitude_states(path)
@@ -264,7 +270,7 @@ def forgetting_animation(background=None, scale=3.0, steps=15, pause=3):
     marks = {ax: _mark(ax) for ax in (ax_plane, ax_q0, ax_q1, ax_k)}
 
     def update(i):
-        """Redibuja el dato, sus dos estados y las fidelidades para el paso i del recorrido."""
+        """Redibuja el dato, sus tres estados y las fidelidades para el paso i del recorrido."""
         for ax, mark in marks.items():
             _reset(ax, mark)
         x, origin = path[i], path[start[i]]

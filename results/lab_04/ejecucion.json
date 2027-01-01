@@ -32,5 +32,11 @@
     3,
     3.5,
     4
-  ]
+  ],
+  "id_ejecucion": "5bed6629856c41a79c2ce3c88a96a8c2",
+  "estado": "completa",
+  "tablas": {
+    "runs": "85398d17565e9edacfeae8251b4a95856d9d81ca47b1ae75f908d42f3ec001c0",
+    "summary": "3ca1b32de1eb8c210a99ff5d7457587982c1a9c57d5459b92d0999097ff632a3"
+  }
 }

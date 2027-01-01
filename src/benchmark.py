@@ -15,15 +15,22 @@ from .qnn import HybridClassifier, fit_classifier, logits
 
 
 def benchmark_models(tr, va, te, seed, *, costs=None):
-    """Comparar SVC, QKE y QNN con los mismos datos y selección por validación."""
+    """Comparar SVC, QKE y QNN con los mismos datos y selección por validación.
+
+    ajuste_s incluye la selección en validación. prueba_ms mide la predicción
+    del lote completo, incluida la construcción de la Gram de prueba en QKE.
+    segundos conserva el tiempo total de ambas fases para los lectores anteriores.
+    """
     x, y, _ = tr
     x_val, y_val = va[:2]
     x_test, y_test = te[:2]
 
     def register(name, started, trained, train_points=0, test_points=0):
-        """Medir una ejecución completa sin incluir métricas ni dibujo de fronteras."""
+        """Cerrar el cronómetro antes de calcular métricas de prueba o dibujar."""
+        fit, test = trained - started, perf_counter() - trained
         if costs is not None:
-            costs[name] = (trained-started, perf_counter()-trained, train_points, test_points)
+            costs[name] = (fit, test, train_points, test_points)
+        return dict(segundos=fit + test, ajuste_s=fit, prueba_ms=1000 * test)
 
     def select(candidates, fit, score):
         # Validación decide; el orden de candidatos deshace empates de forma reproducible.
@@ -45,9 +52,9 @@ def benchmark_models(tr, va, te, seed, *, costs=None):
             lambda svc: svc.predict(x_val))
         trained = perf_counter()
         prediction = estimator.predict(x_test)
-        register(kind, started, trained)
+        timing = register(kind, started, trained)
         rows.append(classification_row(kind, y_test, prediction, seed=seed, f1_val=val_f1,
-                    segundos=perf_counter()-started, C=estimator.C,
+                    **timing, C=estimator.C,
                     gamma_svc=estimator.gamma if kind == "rbf" else None,
                     escala_mapa=None, peso_mapa=None, pares_qke=0, puntos_qnn=0, shots=None))
         artifacts[kind] = (estimator, prediction)
@@ -68,13 +75,13 @@ def benchmark_models(tr, va, te, seed, *, costs=None):
         trained = perf_counter()
         k_test = fidelity_gram(state_matrix(x_test, *params), states)
         prediction = classifier.predict(k_test)
-        register(name, started, trained, len(trace)*len(subset)+len(x)+len(x_val), len(x_test))
+        timing = register(name, started, trained, len(trace)*len(subset)+len(x)+len(x_val), len(x_test))
         assert k_train.shape == (len(x), len(x)) and k_test.shape == (len(x_test), len(x))
         # Conteo hipotético de QKE físico: omite diagonal y pares simétricos repetidos.
         pairs = len(x)*(len(x)-1)//2 + len(x)*(len(x_val)+len(x_test))
         pairs += len(trace)*len(subset)*(len(subset)-1)//2
         rows.append(classification_row(name, y_test, prediction, seed=seed, f1_val=val_f1,
-                    segundos=perf_counter()-started, C=classifier.C, gamma_svc=None,
+                    **timing, C=classifier.C, gamma_svc=None,
                     escala_mapa=params[0], peso_mapa=params[1],
                     pares_qke=pairs, puntos_qnn=0, shots=0))
         artifacts[name] = (classifier, prediction, params, trace, k_train, k_test)
@@ -83,15 +90,15 @@ def benchmark_models(tr, va, te, seed, *, costs=None):
     started = perf_counter()
     torch.manual_seed(seed)
     hybrid = HybridClassifier(2)
-    _, _, _, elapsed = fit_classifier(hybrid, tr, va, seed=seed)
+    fit_classifier(hybrid, tr, va, seed=seed)
     validation_prediction = logits(hybrid, x_val) >= 0
+    val_f1 = f1_score(y_val, validation_prediction, zero_division=0)
     points = hybrid.encoded_points
     trained = perf_counter()
     prediction = logits(hybrid, x_test) >= 0
-    register("QNN", started, trained, points, hybrid.encoded_points-points)
-    rows.append(classification_row("QNN", y_test, prediction, seed=seed,
-                f1_val=f1_score(y_val, validation_prediction, zero_division=0),
-                segundos=elapsed, C=None, gamma_svc=None, escala_mapa=None, peso_mapa=None, pares_qke=0,
+    timing = register("QNN", started, trained, points, hybrid.encoded_points-points)
+    rows.append(classification_row("QNN", y_test, prediction, seed=seed, f1_val=val_f1,
+                **timing, C=None, gamma_svc=None, escala_mapa=None, peso_mapa=None, pares_qke=0,
                 puntos_qnn=hybrid.encoded_points, shots=0))
     artifacts["QNN"] = (hybrid, prediction)
     return rows, artifacts, subset
@@ -132,15 +139,20 @@ def map_validation(train, validation, scale=1.0, weight=0.7, cs=(.1, 1, 10)):
     return best
 
 
-def seven_models(seed, *, draw=False):
-    """Recalcular la comparación de los Labs 05 y 06 en una partición común."""
+def seven_models(seed, *, draw=False, predictions=None):
+    """Recalcular la comparación de los Labs 05 y 06 en una partición común.
+
+    Si se proporciona una lista en predictions, añadir una fila por modelo y
+    ejemplo de prueba. La pareja (seed, id_ejemplo) identifica el mismo punto
+    en los siete modelos, incluso cuando no se dibujan las fronteras.
+    """
     from sklearn.linear_model import LogisticRegression
     from sklearn.metrics import confusion_matrix, precision_score, recall_score
     from torch import nn
     from .common import decision_grid, moons_split
 
     tr, va, te = moons_split(seed)
-    xt, yt = te[:2]
+    xt, yt, test_ids = te
     costs = {}
     # Los mismos ajustes que en la primera comparación del Lab 06.
     _, models, _ = benchmark_models(tr, va, te, seed, costs=costs)
@@ -163,6 +175,11 @@ def seven_models(seed, *, draw=False):
     metrics, surfaces = [], {}
     for name in order:
         model, pred, *extra = models[name]
+        if predictions is not None:
+            predictions.extend(
+                dict(seed=seed, id_ejemplo=int(idx), modelo=name, real=int(label), prediccion=int(value))
+                for idx, label, value in zip(test_ids, yt, pred, strict=True)
+            )
         fit, test, n_fit, n_test = costs[name]
         tn, fp, fn, tp = confusion_matrix(yt, pred, labels=[0, 1]).ravel()
         metrics.append(classification_row(

@@ -9,9 +9,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import FuncNorm
 from matplotlib.lines import Line2D
-from matplotlib.patches import Rectangle, Wedge
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle, Wedge
 
-from . import (AZUL, CMAP_CLASES, CMAP_SIGNO, MORADO, NARANJA, ORO, PIZARRA, REJILLA, TINTA, VERDE,
+from . import (AZUL, CMAP_CLASES, CMAP_SIGNO, MARFIL, MORADO, NARANJA, ORO, PIZARRA, REJILLA, TINTA, VERDE,
                panel, soft_grid, tint)
 
 # Nombre legible y color de cada política en todas las figuras del laboratorio.
@@ -462,11 +462,11 @@ def training_figure(curves, budgets, first):
             ax.axvline(budget, color=TINTA, ls=":", lw=1)
         ax.set_xlabel("Interacciones acumuladas")
         soft_grid(ax)
-    ax_a.set_ylabel("Retorno total del episodio")
+    ax_a.set_ylabel("Retorno del episodio (pasos)")
     ax_b.legend(loc="upper left")
     top = ax_a.get_ylim()[1]
     for budget in budgets:
-        ax_a.text(budget - 25, .97 * top, f"checkpoint\n{miles(budget)}", ha="right", va="top", fontsize=8.2)
+        ax_a.text(budget - 25, .97 * top, f"corte\n{miles(budget)}", ha="right", va="top", fontsize=8.2)
     panel(ax_a, "a", f"Semilla {first}: episodios, media móvil y dispersión")
     panel(ax_b, "b", "Media móvil de las tres semillas")
     return fig
@@ -490,13 +490,13 @@ def checkpoint_figure(evaluation, summary, kinds, budgets):
                         alpha=.9, zorder=2)
         ax.annotate(es(mean[-1], ".1f"), (x[-1], mean[-1]), xytext=(9, 0), textcoords="offset points",
                     color=color, fontsize=9, va="center")
-    ax.set(xlabel="Interacciones de entrenamiento", ylabel="Retorno medio de evaluación",
+    ax.set(xlabel="Interacciones de entrenamiento", ylabel="Retorno medio de evaluación (pasos)",
            xlim=(-160, budgets[-1] + 330))
     ax.set_xticks([0, *budgets], labels=[miles(value) for value in (0, *budgets)])
     ax.plot([], [], "o", mfc="white", mec=PIZARRA, ms=5, label="una réplica (10 escenarios)")
     ax.legend(loc="upper left")
     soft_grid(ax)
-    ax.set_title("Media y desviación entre tres entrenamientos", loc="left")
+    ax.set_title("Media y desviación estándar entre tres entrenamientos", loc="left")
     return fig
 
 
@@ -591,7 +591,7 @@ def seeds_figure(study, budgets, differences, null):
             ax_a.errorbar(column + shift, values.mean(), yerr=values.std(ddof=1), fmt="D", color=color, ms=6.5,
                           capsize=4, zorder=3, label=name if column == 0 else None)
     ax_a.set(xticks=range(len(points)), xticklabels=[miles(p) for p in points],
-             xlabel="Interacciones de entrenamiento", ylabel="Retorno medio de evaluación")
+             xlabel="Interacciones de entrenamiento", ylabel="Retorno medio de evaluación (pasos)")
     ax_a.legend(loc="upper left", fontsize=8.5)
     soft_grid(ax_a)
     panel(ax_a, "a", "Cinco entrenamientos por política")
@@ -742,3 +742,413 @@ def scale_figure(tilts, rule_returns, learned, sampled, greedy, labels, uniform,
     soft_grid(ax_b, "x")
     panel(ax_b, "b", "Los mismos pesos, sin sorteo")
     return fig
+
+
+# --------------------------------------------------------------------------- Mediciones finitas y Actor-Crítico
+def shots_figure(summary_rows, details_dict, uniform_mean=26.0, limit=500):
+    """Efecto del número finito de mediciones (shots) sobre el retorno con selección argmax y el logit.
+
+    summary_rows  lista de diccionarios con ("shots_label", "shots", "retorno_medio",
+                  "sd_episodios", "sd_logit", "tasa_inversion"); si incluye una fila con shots=None
+                  ("Exacto"), su retorno medio se traza como asíntota horizontal de referencia;
+    details_dict  diccionario con clave "returns" ({shots: retornos_por_escenario})
+                  o directamente el mapeo {nivel: retornos_por_escenario}.
+    """
+    rows = list(summary_rows)
+    if isinstance(details_dict, dict) and isinstance(details_dict.get("returns"), dict):
+        returns_map = details_dict["returns"]
+    elif isinstance(details_dict, dict):
+        returns_map = details_dict
+    else:
+        returns_map = {}
+
+    def parse_shots(row):
+        raw = row.get("shots")
+        if raw is None or isinstance(raw, bool):
+            text = str(row.get("shots_label", "")).strip()
+            return float(text) if text.isdigit() else np.nan
+        if isinstance(raw, str):
+            clean = raw.strip().lower()
+            if clean in ("", "none", "inf", "+inf", "∞", "exacto", "exacto (∞)"):
+                return np.nan
+            try:
+                val = float(clean)
+            except ValueError:
+                return np.nan
+            return val if np.isfinite(val) and val > 0 else np.nan
+        val = float(raw)
+        return val if np.isfinite(val) and val > 0 else np.nan
+
+    shots_num = [parse_shots(row) for row in rows]
+    finite_idx = sorted([i for i, s in enumerate(shots_num) if np.isfinite(s) and s > 0],
+                        key=lambda i: shots_num[i])
+    exact_means = [float(rows[i]["retorno_medio"]) for i, s in enumerate(shots_num)
+                   if not np.isfinite(s) and rows[i].get("retorno_medio") is not None]
+    exact_ref = exact_means[0] if exact_means else None
+
+    s_vals = np.array([shots_num[i] for i in finite_idx], dtype=float)
+    tick_labels = [str(int(s)) if float(s).is_integer() else str(s) for s in s_vals]
+
+    scenario_points, means, sds = [], [], []
+    for i, s in zip(finite_idx, s_vals):
+        row = rows[i]
+        candidates = [row.get("shots_label"), row.get("shots"), int(s), str(int(s)), s]
+        pts = np.array([], dtype=float)
+        for key in candidates:
+            if key in returns_map and returns_map[key] is not None:
+                pts = np.asarray(returns_map[key], dtype=float).ravel()
+                break
+        scenario_points.append(pts)
+        mean_val = row.get("retorno_medio")
+        sd_val = row.get("sd_episodios")
+        means.append(float(mean_val) if mean_val is not None else (float(pts.mean()) if len(pts) else np.nan))
+        sds.append(float(sd_val) if sd_val is not None else (float(pts.std(ddof=1)) if len(pts) > 1 else 0.0))
+
+    means = np.asarray(means, dtype=float)
+    sds = np.asarray(sds, dtype=float)
+    x = np.arange(len(finite_idx))
+
+    fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(11, 4.1), layout="constrained", width_ratios=[1.06, 1])
+
+    # Panel a: retorno medio con presupuestos finitos S frente a la asíntota de expectativa exacta.
+    ax_a.axhline(limit, color=TINTA, ls=":", lw=1.2, label=f"límite ({miles(limit)} pasos)")
+    if exact_ref is not None:
+        ax_a.axhline(exact_ref, color=VERDE, ls="-.", lw=1.5,
+                     label=f"expectativa exacta ({es(exact_ref, '.1f')})")
+    ax_a.axhline(uniform_mean, color=PIZARRA, ls="--", lw=1.3,
+                 label=f"política uniforme ({es(uniform_mean, '.0f')})")
+    ax_a.fill_between(x, np.clip(means - sds, 0, limit), np.clip(means + sds, 0, limit),
+                      color=AZUL, alpha=.14, linewidth=0, label="±1 desv. estándar entre escenarios")
+    for col, pts in enumerate(scenario_points):
+        if len(pts):
+            jitter = np.zeros(1) if len(pts) == 1 else np.linspace(-.18, .18, len(pts))
+            ax_a.plot(col + jitter, pts, "o", color=AZUL, ms=4.8, alpha=.38, mec="none", zorder=2)
+    ax_a.plot([], [], "o", color=AZUL, ms=4.8, alpha=.45, label="un escenario")
+    ax_a.plot(x, means, "D-", color=AZUL, lw=2.2, ms=6.6, mec="white", mew=1.0, zorder=4,
+              label="retorno medio (10 escenarios)")
+    ax_a.set(xticks=x, xticklabels=tick_labels, xlim=(-.48, len(finite_idx) - .52), ylim=(-16, limit * 1.09),
+             xlabel="Mediciones por paso (S)", ylabel="Retorno sin descuento (pasos)")
+    ax_a.legend(loc="lower right", bbox_to_anchor=(.99, .08), fontsize=7.9,
+                frameon=True, facecolor="white", framealpha=.92, edgecolor="none")
+    soft_grid(ax_a)
+    panel(ax_a, "a", "Retorno medio con selección argmax")
+
+    # Panel b: caída 1/√S de la dispersión muestral del logit relativo (log-log) e inversión (%).
+    sd_logit = np.array([float(rows[i]["sd_logit"]) for i in finite_idx], dtype=float)
+
+    c_scale = None
+    if isinstance(details_dict, dict):
+        for key in ("c_logit", "sigma1_logit", "c"):
+            val = details_dict.get(key)
+            if isinstance(val, (int, float, np.floating)) and np.isfinite(val) and val > 0:
+                c_scale = float(val)
+                break
+    if c_scale is None:
+        positive = sd_logit > 0
+        c_scale = float(np.exp(np.mean(np.log(sd_logit[positive] * np.sqrt(s_vals[positive])))))
+
+    fine = np.geomspace(s_vals.min() * .74, s_vals.max() * 1.34, 80)
+    theory_curve = c_scale / np.sqrt(fine)
+    ax_b.plot(fine, theory_curve, "--", color=PIZARRA, lw=1.7, zorder=2,
+              label=r"teoría $\bar{\sigma}_1/\sqrt{S}$")
+    ax_b.plot(s_vals, sd_logit, "o", color=AZUL, ms=7.6, mec="white", mew=.9, zorder=4,
+              label=r"dispersión estimada $s_{\Delta z}$")
+
+    ymin_log = min(sd_logit.min(), theory_curve.min()) * .22
+    ymax_log = max(sd_logit.max(), theory_curve.max()) * 1.48
+    ax_b.set(xscale="log", yscale="log", xlim=(s_vals.min() * .66, s_vals.max() * 1.50),
+             ylim=(ymin_log, ymax_log), xlabel="Mediciones por paso (S)",
+             ylabel=r"Dispersión de $\Delta\hat{z}$")
+    ax_b.set_xticks(s_vals, tick_labels)
+    tick_pool = (.002, .005, .01, .02, .05, .1, .2, .5, 1., 2., 5., 10.)
+    yticks = [v for v in tick_pool if ymin_log * 1.08 <= v <= ymax_log * .92]
+    if len(yticks) >= 2:
+        ax_b.set_yticks(yticks, [es(v, ".3g") for v in yticks])
+    ax_b.minorticks_off()
+    ax_b.grid(True, which="major", color=REJILLA, linewidth=.8)
+
+    raw_rates = np.array([float(rows[i].get("tasa_inversion", 0.0) or 0.0) for i in finite_idx], dtype=float)
+    max_rate = float(np.nanmax(raw_rates)) if len(raw_rates) else 0.0
+    rates_pct = raw_rates * 100.0 if (0.0 < max_rate <= 1.0) else raw_rates
+
+    twin = ax_b.twinx()
+    twin_top = 100.0 if float(np.nanmax(rates_pct)) <= 85.0 else 108.0
+    twin.plot(s_vals, rates_pct, "s--", color=NARANJA, lw=1.6, ms=6.0, mec="white", mew=.8, zorder=3,
+              label="inversiones en el sondeo (%)")
+    for sv, rv in zip(s_vals, rates_pct):
+        twin.annotate(f"{es(rv, '.1f')} %", (sv, rv), xytext=(0, 6), textcoords="offset points",
+                      ha="center", va="bottom", fontsize=7.8, fontweight="bold", color=NARANJA)
+    twin.set_ylim(0, twin_top)
+    twin.set_ylabel("Inversiones en el sondeo [%]", color=NARANJA)
+    twin.spines["right"].set_visible(True)
+    twin.spines["right"].set_color(NARANJA)
+    twin.tick_params(axis="y", colors=NARANJA)
+
+    h1, l1 = ax_b.get_legend_handles_labels()
+    h2, l2 = twin.get_legend_handles_labels()
+    ax_b.legend(h1 + h2, l1 + l2, loc="upper right", fontsize=7.9,
+                frameon=True, facecolor="white", framealpha=.92, edgecolor="none")
+    panel(ax_b, "b", "Dispersión de la diferencia de logits")
+    return fig
+
+
+def actor_architecture_figure():
+    """Diagrama esquemático de las tres variantes del actor y del ciclo Actor-Crítico con PPO."""
+    fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(11.2, 4.3), layout="constrained", width_ratios=[1.14, 1])
+
+    def box(ax, cx, cy, w, h, lines, edge, face="white", lw=1.4, ls="-", r=.14, z=2):
+        ax.add_patch(FancyBboxPatch((cx - w / 2, cy - h / 2), w, h,
+                                    boxstyle=f"round,pad=0.0,rounding_size={r}",
+                                    edgecolor=edge, facecolor=face, linewidth=lw, linestyle=ls, zorder=z))
+        count = len(lines)
+        offsets = [0.0] if count == 1 else np.linspace(.28 * h, -.28 * h, count)
+        if count == 4:
+            offsets = np.linspace(.33 * h, -.33 * h, 4)
+        for dy, (text, color, size, weight) in zip(offsets, lines):
+            ax.text(cx, cy + dy, text, ha="center", va="center", color=color,
+                    fontsize=size, fontweight=weight, zorder=z + 1)
+
+    def arrow(ax, p0, p1, color=PIZARRA, lw=1.5, scale=10.5, rad=0.0, z=3):
+        style = f"arc3,rad={rad}"
+        ax.add_patch(FancyArrowPatch(p0, p1, arrowstyle="-|>", mutation_scale=scale,
+                                     color=color, linewidth=lw, connectionstyle=style,
+                                     shrinkA=0, shrinkB=0, zorder=z))
+
+    # ------------------------------------------------- Panel a: tres formas de construir el actor
+    ax_a.set(xlim=(0, 10.65), ylim=(-.36, 7.0))
+    ax_a.axis("off")
+    panel(ax_a, "a", "Tres formas de construir el actor")
+
+    # Columna izquierda: observación y escalado sin sesgo.
+    box(ax_a, .92, 5.45, 1.62, 1.24, [
+        ("ESTADO", PIZARRA, 7.4, "bold"),
+        (r"$s \in \mathbb{R}^4$", TINTA, 8.6, "bold"),
+        (r"$(p,\dot{p},\vartheta,\dot{\vartheta})$", PIZARRA, 7.3, "normal"),
+    ], edge=PIZARRA, face=MARFIL, lw=1.3)
+    arrow(ax_a, (.92, 4.81), (.92, 4.05), color=PIZARRA, lw=1.5)
+    box(ax_a, .92, 3.40, 1.62, 1.24, [
+        ("ESCALADO", TINTA, 7.4, "bold"),
+        (r"$x = s / c$", TINTA, 8.7, "bold"),
+        ("4 entradas", PIZARRA, 7.3, "normal"),
+    ], edge=TINTA, face=tint(PIZARRA, .90), lw=1.4)
+    ax_a.text(.92, 1.48, "Por simetría\n" + r"$x = 0 \Rightarrow u = 0$",
+              ha="center", va="center", fontsize=7.3, color=PIZARRA, linespacing=1.35)
+
+    # Bus de distribución desde x = s / c hacia las tres rutas.
+    y_lanes = (5.72, 3.40, 1.08)
+    ax_a.plot([1.73, 1.98], [3.40, 3.40], color=TINTA, lw=1.5, zorder=2)
+    ax_a.plot([1.98, 1.98], [y_lanes[2], y_lanes[0]], color=TINTA, lw=1.5, zorder=2)
+    ax_a.plot(1.98, 3.40, "o", color=TINTA, ms=4.2, zorder=4)
+    for yl, col in zip(y_lanes, (NARANJA, AZUL, VERDE)):
+        arrow(ax_a, (1.98, yl), (2.24, yl), color=col, lw=1.5, scale=9.5)
+
+    # Ruta 1: Actor lineal (naranja / pizarra).
+    ax_a.add_patch(FancyBboxPatch((2.24, 5.06), 6.12, 1.72, boxstyle="round,pad=0.0,rounding_size=0.16",
+                                  edgecolor=tint(NARANJA, .45), facecolor=tint(NARANJA, .93), lw=1.1, zorder=1))
+    ax_a.text(2.42, 6.50, "1 · Lineal (control clásico directo)", ha="left", va="center",
+              fontsize=7.9, fontweight="bold", color=NARANJA, zorder=3)
+    arrow(ax_a, (2.36, 5.66), (4.12, 5.66), color=NARANJA, lw=1.8, scale=10.5)
+    ax_a.text(3.22, 5.93, r"$x \in \mathbb{R}^4$", ha="center", va="center", fontsize=7.5, color=PIZARRA)
+    box(ax_a, 5.88, 5.66, 3.44, .92, [
+        (r"$u = w_x^\top x$", TINTA, 8.6, "bold"),
+        ("4 pesos lineales · sin PQC", PIZARRA, 7.3, "normal"),
+    ], edge=NARANJA, face="white", lw=1.4, r=.12)
+    arrow(ax_a, (7.62, 5.66), (8.58, 5.66), color=NARANJA, lw=1.5, scale=9.5)
+
+    # Ruta 2: PQC puro (azul, sin conexión directa).
+    ax_a.add_patch(FancyBboxPatch((2.24, 2.66), 6.12, 2.12, boxstyle="round,pad=0.0,rounding_size=0.16",
+                                  edgecolor=tint(AZUL, .45), facecolor=tint(AZUL, .93), lw=1.1, zorder=1))
+    ax_a.text(2.42, 4.50, "2 · PQC puro (sin conexión directa)", ha="left", va="center",
+              fontsize=7.9, fontweight="bold", color=AZUL, zorder=3)
+    box(ax_a, 3.16, 3.40, 1.54, 1.08, [
+        (r"$\arctan(s_\ell \odot x)$", TINTA, 7.9, "bold"),
+        (r"escalas $s_\ell$", MORADO, 7.2, "normal"),
+    ], edge=MORADO, face="white", lw=1.3, r=.12)
+    arrow(ax_a, (3.95, 3.40), (4.30, 3.40), color=AZUL, lw=1.5, scale=9.5)
+    box(ax_a, 5.29, 3.40, 1.94, 1.08, [
+        ("PQC 4 qubits", AZUL, 8.0, "bold"),
+        ("2 capas + CZ", TINTA, 7.3, "normal"),
+    ], edge=AZUL, face=tint(AZUL, .84), lw=1.4, r=.12)
+    arrow(ax_a, (6.28, 3.40), (6.63, 3.40), color=AZUL, lw=1.5, scale=9.5)
+    box(ax_a, 7.42, 3.40, 1.54, 1.08, [
+        (r"$q_j = \langle X_j \rangle$", AZUL, 7.9, "bold"),
+        (r"$u = w_q^\top q$", TINTA, 8.1, "bold"),
+    ], edge=AZUL, face="white", lw=1.3, r=.12)
+    arrow(ax_a, (8.21, 3.40), (8.58, 3.40), color=AZUL, lw=1.5, scale=9.5)
+
+    # Ruta 3: Híbrido con skip connection (bifurcación de x rodeando el PQC + concatenación [x, q]).
+    ax_a.add_patch(FancyBboxPatch((2.24, .14), 6.12, 2.26, boxstyle="round,pad=0.0,rounding_size=0.16",
+                                  edgecolor=tint(VERDE, .42), facecolor=tint(VERDE, .93), lw=1.15, zorder=1))
+    ax_a.text(2.42, 2.16, "3 · Híbrido con conexión directa", ha="left", va="center",
+              fontsize=7.9, fontweight="bold", color=VERDE, zorder=3)
+    ax_a.plot(2.50, 1.08, "o", color=VERDE, ms=5.0, zorder=5)
+    # Cable directo (skip) que rodea el PQC por arriba en naranja/verde.
+    ax_a.plot([2.50, 2.50, 6.16], [1.08, 1.54, 1.54], color=NARANJA, lw=1.7, zorder=3)
+    arrow(ax_a, (6.12, 1.54), (6.48, 1.54), color=NARANJA, lw=1.7, scale=9.5)
+    ax_a.text(4.52, 1.73, "entrada directa x (4)", ha="center", va="center",
+              fontsize=7.3, fontweight="bold", color=NARANJA, zorder=4)
+    # Rama inferior por el circuito cuántico.
+    ax_a.plot([2.50, 2.50], [1.08, .74], color=AZUL, lw=1.5, zorder=3)
+    arrow(ax_a, (2.50, .74), (2.78, .74), color=AZUL, lw=1.5, scale=9.0)
+    box(ax_a, 3.47, .74, 1.34, .86, [
+        (r"$\arctan(s_\ell \odot x)$", TINTA, 7.1, "bold"),
+        ("2 capas + CZ", PIZARRA, 7.0, "normal"),
+    ], edge=AZUL, face="white", lw=1.25, r=.11)
+    arrow(ax_a, (4.16, .74), (4.46, .74), color=AZUL, lw=1.5, scale=9.0)
+    box(ax_a, 5.33, .74, 1.70, .86, [
+        ("PQC 4 qubits", AZUL, 7.7, "bold"),
+        (r"$q = \langle X \rangle \in \mathbb{R}^4$", TINTA, 7.1, "normal"),
+    ], edge=AZUL, face=tint(AZUL, .84), lw=1.35, r=.11)
+    arrow(ax_a, (6.20, .74), (6.48, .74), color=AZUL, lw=1.5, scale=9.0)
+    box(ax_a, 7.35, 1.10, 1.72, 1.36, [
+        ("8 entradas", VERDE, 7.4, "bold"),
+        (r"$[x,\, q] \in \mathbb{R}^8$", TINTA, 8.1, "bold"),
+        (r"$u = w^\top [x, q]$", TINTA, 7.6, "normal"),
+    ], edge=VERDE, face="white", lw=1.5, r=.12)
+    arrow(ax_a, (8.22, 1.10), (8.58, 1.10), color=VERDE, lw=1.5, scale=9.5)
+
+    ax_a.text(5.3, -.14, r"$\odot$ indica multiplicación componente a componente.",
+              ha="center", va="center", fontsize=7.6, color=PIZARRA)
+
+    # Columna derecha: logits opuestos (-u, u) y política π(a|s).
+    ax_a.plot([8.58, 8.58], [1.10, 5.66], color=TINTA, lw=1.5, zorder=2)
+    for yl in (5.66, 3.40, 1.10):
+        ax_a.plot(8.58, yl, "o", color=TINTA, ms=3.8, zorder=4)
+    arrow(ax_a, (8.58, 4.46), (8.86, 4.46), color=TINTA, lw=1.5, scale=10.0)
+    box(ax_a, 9.70, 4.46, 1.66, 1.26, [
+        ("LOGITS", MORADO, 7.4, "bold"),
+        (r"$(-u,\, u)$", TINTA, 8.6, "bold"),
+        ("simetría izq/der", PIZARRA, 7.1, "normal"),
+    ], edge=MORADO, face=tint(MORADO, .91), lw=1.4)
+    arrow(ax_a, (9.70, 3.81), (9.70, 3.04), color=TINTA, lw=1.5)
+    box(ax_a, 9.70, 2.38, 1.66, 1.26, [
+        ("POLÍTICA", NARANJA, 7.4, "bold"),
+        (r"$\pi(a \mid s)$", TINTA, 8.6, "bold"),
+        (r"$\mathrm{softmax}(-u,u)$", PIZARRA, 7.1, "normal"),
+    ], edge=TINTA, face=MARFIL, lw=1.4)
+
+    # ------------------------------------------------- Panel b: ciclo Actor-Crítico con PPO
+    ax_b.set(xlim=(0, 10.0), ylim=(0, 7.0))
+    ax_b.axis("off")
+    panel(ax_b, "b", "Ciclo actor-crítico con PPO")
+
+    # Franja superior: interacción Actor ↔ CartPole-v1 (presente en entrenamiento y evaluación).
+    box(ax_b, 2.15, 5.56, 3.54, 1.54, [
+        (r"ACTOR  $\pi_\theta(a \mid s)$", AZUL, 8.1, "bold"),
+        ("Lineal · MLP · PQC · Híbrido", TINTA, 8.0, "bold"),
+        ("activo al entrenar y evaluar", PIZARRA, 7.3, "normal"),
+    ], edge=AZUL, face=tint(AZUL, .90), lw=1.65, r=.16)
+
+    box(ax_b, 7.85, 5.56, 3.54, 1.54, [
+        ("ENTORNO  CartPole-v1", NARANJA, 8.0, "bold"),
+        ("10 entornos × 100 pasos", TINTA, 8.3, "bold"),
+        (f"{miles(1000)} transiciones por lote", PIZARRA, 7.3, "normal"),
+    ], edge=TINTA, face=MARFIL, lw=1.55, r=.16)
+
+    arrow(ax_b, (4.00, 5.90), (6.00, 5.90), color=NARANJA, lw=1.8, scale=11.0)
+    ax_b.text(5.00, 6.23, r"$a_t \sim \pi_\theta(\cdot \mid s_t)$", ha="center", va="center",
+              fontsize=7.7, fontweight="bold", color=NARANJA)
+    arrow(ax_b, (6.00, 5.22), (4.00, 5.22), color=PIZARRA, lw=1.8, scale=11.0)
+    ax_b.text(5.00, 4.88, r"$s_{t+1},\ r_t = +1$", ha="center", va="center",
+              fontsize=7.6, color=PIZARRA)
+
+    # Caja discontinua inferior: componentes usados únicamente durante el entrenamiento.
+    ax_b.add_patch(FancyBboxPatch((.22, .22), 9.56, 3.84, boxstyle="round,pad=0.0,rounding_size=0.18",
+                                  edgecolor=MORADO, facecolor=tint(MORADO, .95),
+                                  linewidth=1.5, linestyle=(0, (5, 3)), zorder=1))
+    ax_b.text(4.90, 3.60, "SOLO DURANTE EL ENTRENAMIENTO",
+              ha="center", va="center", fontsize=7.8, fontweight="bold", color=MORADO,
+              bbox=dict(boxstyle="round,pad=0.24", facecolor="white", edgecolor=MORADO, lw=.9), zorder=4)
+
+    # Tres etapas internas de derecha a izquierda para cerrar el ciclo en sentido horario sin cruces.
+    box(ax_b, 8.05, 1.78, 2.94, 2.18, [
+        ("CRÍTICO POR AJUSTE", MORADO, 7.8, "bold"),
+        (r"$V_\phi(s)$  (4→64→64→1)", TINTA, 8.2, "bold"),
+        (f"tanh · {miles(4545)} parámetros", PIZARRA, 7.4, "normal"),
+        (r"ajusta $\phi$ por ECM", MORADO, 7.1, "normal"),
+    ], edge=MORADO, face="white", lw=1.45, r=.15)
+
+    box(ax_b, 4.82, 1.78, 2.48, 2.18, [
+        ("VENTAJA GAE", VERDE, 7.8, "bold"),
+        (r"$\hat{A}_t$  (GAE)", TINTA, 8.4, "bold"),
+        ("γ = 0,99 · λ = 0,95", PIZARRA, 7.3, "normal"),
+        ("normalizada en el lote", PIZARRA, 7.1, "normal"),
+    ], edge=VERDE, face="white", lw=1.45, r=.15)
+
+    box(ax_b, 1.72, 1.78, 2.48, 2.18, [
+        ("OBJETIVO PPO", AZUL, 7.8, "bold"),
+        ("6 épocas · recorte", TINTA, 8.2, "bold"),
+        (r"$[1-\varepsilon,\, 1+\varepsilon]$", AZUL, 8.1, "bold"),
+        (r"ε = 0,2 · bono $\beta H(\pi_\theta)$", PIZARRA, 7.1, "normal"),
+    ], edge=AZUL, face="white", lw=1.45, r=.15)
+
+    # Flechas del ciclo de entrenamiento: lote -> Crítico -> GAE -> PPO -> Actor.
+    arrow(ax_b, (8.55, 4.76), (8.55, 2.92), color=PIZARRA, lw=1.7, scale=10.5, z=3)
+    ax_b.text(8.72, 4.42, "estados\ny cortes", ha="left", va="center", fontsize=7.2,
+              color=PIZARRA, linespacing=1.15)
+
+    arrow(ax_b, (6.54, 1.78), (6.10, 1.78), color=MORADO, lw=1.7, scale=10.0, z=3)
+    ax_b.text(6.32, 2.14, r"$V_\phi$", ha="center", va="center", fontsize=7.5,
+              fontweight="bold", color=MORADO)
+
+    arrow(ax_b, (3.54, 1.78), (3.00, 1.78), color=VERDE, lw=1.7, scale=10.0, z=3)
+    ax_b.text(3.27, 2.14, r"$\hat{A}_t$", ha="center", va="center", fontsize=7.5,
+              fontweight="bold", color=VERDE)
+
+    arrow(ax_b, (1.35, 2.92), (1.35, 4.76), color=AZUL, lw=1.85, scale=10.5, z=3)
+    ax_b.text(1.52, 4.42, r"actualiza $\theta$", ha="left", va="center", fontsize=7.4,
+              fontweight="bold", color=AZUL)
+    return fig
+
+
+def deficit_figure(validacion_ac, actores, semillas_estudio, presupuesto, objetivo=475):
+    """Comparar el déficit medio en validación (500 − R̄) para tres o más actores.
+
+    Devuelve (fig, stats_rows) con una fila resumen por actor:
+    [{"actor": nombre, "deficit_medio": ..., "deficit_min": ..., "deficit_max": ...}].
+    """
+    fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(11, 4), layout="constrained", width_ratios=[1.12, 1])
+    pasos = np.asarray(presupuesto, dtype=int)
+    semillas = [int(s) for s in semillas_estudio]
+    has_split = any(r.get("split") == "validación" for r in validacion_ac)
+    rows_val = [r for r in validacion_ac if r.get("split") == "validación"] if has_split else list(validacion_ac)
+    palette = (AZUL, NARANJA, MORADO, VERDE, PIZARRA)
+
+    stats_rows = []
+    max_seed_deficit = 0.0
+    for j, nombre in enumerate(actores):
+        color = palette[j % len(palette)]
+        por_corte = {(int(r["seed"]), int(r["x"])): float(r["value"])
+                     for r in rows_val if r["series"] == nombre}
+        deficit = 500.0 - np.array([[por_corte[s, int(t)] for t in pasos] for s in semillas], dtype=float)
+        ax_a.plot(pasos / 1000.0, deficit.mean(axis=0), "o-", color=color, label=nombre, ms=4.4, lw=2.0)
+
+        medias = deficit.mean(axis=1)
+        max_seed_deficit = max(max_seed_deficit, float(medias.max()))
+        offsets = np.zeros(1) if len(medias) == 1 else np.linspace(-.18, .18, len(medias))
+        ax_b.scatter(medias, j + offsets, color=color, s=36, alpha=.9,
+                     edgecolors="white", linewidths=.5, zorder=3)
+        ax_b.scatter([medias.mean()], [j], marker="D", s=78, facecolors="white",
+                     edgecolors=TINTA, linewidths=1.6, zorder=4)
+        stats_rows.append({
+            "actor": str(nombre),
+            "deficit_medio": float(medias.mean()),
+            "deficit_min": float(medias.min()),
+            "deficit_max": float(medias.max()),
+        })
+
+    umbral_deficit = 500.0 - float(objetivo)
+    ax_a.axhline(umbral_deficit, ls="--", color=TINTA, lw=1.3, label=f"Umbral de {int(objetivo)}")
+    ax_a.set(xlabel="Transiciones (miles)", ylabel="Pasos hasta el techo de 500", ylim=(-8, None))
+    ax_a.legend(fontsize=8.3, ncols=2, loc="upper right")
+    soft_grid(ax_a)
+    panel(ax_a, "a", "Déficit medio en validación")
+
+    ax_b.axvline(umbral_deficit, ls="--", color=TINTA, lw=1.1, alpha=.5)
+    span = max(max_seed_deficit, umbral_deficit, 1.0)
+    ax_b.set(yticks=range(len(actores)), yticklabels=list(actores),
+             ylim=(len(actores) - .45, -.55), xlim=(-span * .04, span * 1.08),
+             xlabel="Déficit medio por entrenamiento (pasos)")
+    soft_grid(ax_b, "x")
+    panel(ax_b, "b", "Semillas y media del grupo ◇")
+    return fig, stats_rows

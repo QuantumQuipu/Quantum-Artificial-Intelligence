@@ -1,0 +1,55 @@
+{
+  "python": "3.12.16",
+  "seed": 42,
+  "packages": {
+    "pennylane": "0.43.3",
+    "torch": "2.8.0+cpu",
+    "numpy": "2.2.6"
+  },
+  "backend": "PennyLane default.qubit",
+  "shots": [
+    256,
+    1024
+  ],
+  "bits": 4,
+  "born_steps": 90,
+  "qgan_steps": 120,
+  "born_lr": 0.08,
+  "qgan_lr": 0.055,
+  "empirical_baseline_n": 192,
+  "modo": "full",
+  "semillas_estudio": [
+    42,
+    73,
+    101,
+    137,
+    181
+  ],
+  "steps_estudio": 500,
+  "ajuste": {
+    "lr_d": 0.02,
+    "rounds": 3,
+    "betas": [
+      0.5,
+      0.999
+    ],
+    "floor": 0.1,
+    "decay": [
+      300,
+      400
+    ]
+  },
+  "tasas": {
+    "QCBM": 0.08,
+    "QGAN original": 0.055,
+    "QGAN": 0.02
+  },
+  "umbral_tvd": 0.01,
+  "masa_minima": 0.025,
+  "id_ejecucion": "faa4cf512d304990b4dbe4a8a1ac7675",
+  "estado": "completa",
+  "tablas": {
+    "runs": "8b14b24ace0236d22774b9168c0430b708cf815a994bbe4ac8adacc4a1e8548a",
+    "summary": "dcf904f22044a0d1a39b1d2e2504bacbe98149f7cbe554b0bdf048f93fe7a413"
+  }
+}

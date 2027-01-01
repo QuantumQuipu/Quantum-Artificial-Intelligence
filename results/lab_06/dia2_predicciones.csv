@@ -1,0 +1,1401 @@
+seed,id_ejemplo,modelo,real,prediccion
+42,191,Logística,1,0
+42,104,Logística,1,0
+42,14,Logística,1,1
+42,34,Logística,1,1
+42,149,Logística,0,0
+42,119,Logística,0,0
+42,57,Logística,0,0
+42,155,Logística,0,0
+42,8,Logística,1,1
+42,5,Logística,1,1
+42,120,Logística,0,0
+42,100,Logística,0,1
+42,40,Logística,0,0
+42,85,Logística,0,0
+42,96,Logística,1,1
+42,72,Logística,1,1
+42,70,Logística,0,0
+42,116,Logística,0,0
+42,71,Logística,1,1
+42,170,Logística,0,0
+42,114,Logística,0,0
+42,171,Logística,0,0
+42,103,Logística,1,1
+42,124,Logística,0,0
+42,194,Logística,0,0
+42,148,Logística,0,0
+42,88,Logística,1,1
+42,142,Logística,1,1
+42,91,Logística,1,1
+42,197,Logística,0,0
+42,122,Logística,1,1
+42,181,Logística,0,0
+42,167,Logística,0,0
+42,196,Logística,0,0
+42,190,Logística,1,1
+42,54,Logística,1,1
+42,69,Logística,1,1
+42,56,Logística,1,1
+42,95,Logística,1,1
+42,157,Logística,1,1
+42,191,MLP,1,0
+42,104,MLP,1,0
+42,14,MLP,1,1
+42,34,MLP,1,1
+42,149,MLP,0,0
+42,119,MLP,0,0
+42,57,MLP,0,0
+42,155,MLP,0,0
+42,8,MLP,1,1
+42,5,MLP,1,1
+42,120,MLP,0,0
+42,100,MLP,0,1
+42,40,MLP,0,0
+42,85,MLP,0,0
+42,96,MLP,1,1
+42,72,MLP,1,1
+42,70,MLP,0,0
+42,116,MLP,0,0
+42,71,MLP,1,1
+42,170,MLP,0,0
+42,114,MLP,0,0
+42,171,MLP,0,0
+42,103,MLP,1,1
+42,124,MLP,0,0
+42,194,MLP,0,0
+42,148,MLP,0,0
+42,88,MLP,1,1
+42,142,MLP,1,1
+42,91,MLP,1,1
+42,197,MLP,0,0
+42,122,MLP,1,1
+42,181,MLP,0,0
+42,167,MLP,0,0
+42,196,MLP,0,1
+42,190,MLP,1,1
+42,54,MLP,1,1
+42,69,MLP,1,1
+42,56,MLP,1,1
+42,95,MLP,1,1
+42,157,MLP,1,1
+42,191,linear,1,0
+42,104,linear,1,0
+42,14,linear,1,1
+42,34,linear,1,1
+42,149,linear,0,0
+42,119,linear,0,0
+42,57,linear,0,0
+42,155,linear,0,0
+42,8,linear,1,1
+42,5,linear,1,0
+42,120,linear,0,0
+42,100,linear,0,1
+42,40,linear,0,0
+42,85,linear,0,0
+42,96,linear,1,1
+42,72,linear,1,1
+42,70,linear,0,0
+42,116,linear,0,0
+42,71,linear,1,1
+42,170,linear,0,0
+42,114,linear,0,0
+42,171,linear,0,0
+42,103,linear,1,1
+42,124,linear,0,0
+42,194,linear,0,0
+42,148,linear,0,0
+42,88,linear,1,1
+42,142,linear,1,1
+42,91,linear,1,1
+42,197,linear,0,0
+42,122,linear,1,1
+42,181,linear,0,0
+42,167,linear,0,0
+42,196,linear,0,0
+42,190,linear,1,1
+42,54,linear,1,1
+42,69,linear,1,1
+42,56,linear,1,1
+42,95,linear,1,1
+42,157,linear,1,1
+42,191,rbf,1,1
+42,104,rbf,1,1
+42,14,rbf,1,1
+42,34,rbf,1,1
+42,149,rbf,0,0
+42,119,rbf,0,0
+42,57,rbf,0,0
+42,155,rbf,0,0
+42,8,rbf,1,1
+42,5,rbf,1,1
+42,120,rbf,0,0
+42,100,rbf,0,0
+42,40,rbf,0,0
+42,85,rbf,0,0
+42,96,rbf,1,1
+42,72,rbf,1,1
+42,70,rbf,0,0
+42,116,rbf,0,0
+42,71,rbf,1,1
+42,170,rbf,0,0
+42,114,rbf,0,0
+42,171,rbf,0,0
+42,103,rbf,1,1
+42,124,rbf,0,0
+42,194,rbf,0,0
+42,148,rbf,0,0
+42,88,rbf,1,1
+42,142,rbf,1,1
+42,91,rbf,1,1
+42,197,rbf,0,0
+42,122,rbf,1,1
+42,181,rbf,0,0
+42,167,rbf,0,0
+42,196,rbf,0,0
+42,190,rbf,1,1
+42,54,rbf,1,1
+42,69,rbf,1,1
+42,56,rbf,1,1
+42,95,rbf,1,1
+42,157,rbf,1,1
+42,191,QNN,1,0
+42,104,QNN,1,1
+42,14,QNN,1,1
+42,34,QNN,1,1
+42,149,QNN,0,0
+42,119,QNN,0,0
+42,57,QNN,0,0
+42,155,QNN,0,0
+42,8,QNN,1,1
+42,5,QNN,1,1
+42,120,QNN,0,0
+42,100,QNN,0,1
+42,40,QNN,0,0
+42,85,QNN,0,0
+42,96,QNN,1,1
+42,72,QNN,1,1
+42,70,QNN,0,0
+42,116,QNN,0,0
+42,71,QNN,1,1
+42,170,QNN,0,0
+42,114,QNN,0,0
+42,171,QNN,0,0
+42,103,QNN,1,1
+42,124,QNN,0,0
+42,194,QNN,0,0
+42,148,QNN,0,0
+42,88,QNN,1,1
+42,142,QNN,1,1
+42,91,QNN,1,1
+42,197,QNN,0,0
+42,122,QNN,1,1
+42,181,QNN,0,0
+42,167,QNN,0,0
+42,196,QNN,0,0
+42,190,QNN,1,1
+42,54,QNN,1,1
+42,69,QNN,1,1
+42,56,QNN,1,1
+42,95,QNN,1,1
+42,157,QNN,1,1
+42,191,QKE fijo,1,0
+42,104,QKE fijo,1,1
+42,14,QKE fijo,1,1
+42,34,QKE fijo,1,1
+42,149,QKE fijo,0,0
+42,119,QKE fijo,0,0
+42,57,QKE fijo,0,1
+42,155,QKE fijo,0,0
+42,8,QKE fijo,1,1
+42,5,QKE fijo,1,1
+42,120,QKE fijo,0,0
+42,100,QKE fijo,0,1
+42,40,QKE fijo,0,0
+42,85,QKE fijo,0,0
+42,96,QKE fijo,1,1
+42,72,QKE fijo,1,1
+42,70,QKE fijo,0,0
+42,116,QKE fijo,0,0
+42,71,QKE fijo,1,1
+42,170,QKE fijo,0,0
+42,114,QKE fijo,0,0
+42,171,QKE fijo,0,1
+42,103,QKE fijo,1,1
+42,124,QKE fijo,0,0
+42,194,QKE fijo,0,0
+42,148,QKE fijo,0,1
+42,88,QKE fijo,1,1
+42,142,QKE fijo,1,1
+42,91,QKE fijo,1,1
+42,197,QKE fijo,0,0
+42,122,QKE fijo,1,1
+42,181,QKE fijo,0,0
+42,167,QKE fijo,0,0
+42,196,QKE fijo,0,0
+42,190,QKE fijo,1,1
+42,54,QKE fijo,1,1
+42,69,QKE fijo,1,1
+42,56,QKE fijo,1,1
+42,95,QKE fijo,1,0
+42,157,QKE fijo,1,1
+42,191,QKE alineado,1,0
+42,104,QKE alineado,1,0
+42,14,QKE alineado,1,1
+42,34,QKE alineado,1,1
+42,149,QKE alineado,0,0
+42,119,QKE alineado,0,0
+42,57,QKE alineado,0,1
+42,155,QKE alineado,0,0
+42,8,QKE alineado,1,1
+42,5,QKE alineado,1,1
+42,120,QKE alineado,0,0
+42,100,QKE alineado,0,1
+42,40,QKE alineado,0,0
+42,85,QKE alineado,0,0
+42,96,QKE alineado,1,1
+42,72,QKE alineado,1,1
+42,70,QKE alineado,0,0
+42,116,QKE alineado,0,0
+42,71,QKE alineado,1,1
+42,170,QKE alineado,0,0
+42,114,QKE alineado,0,0
+42,171,QKE alineado,0,0
+42,103,QKE alineado,1,1
+42,124,QKE alineado,0,0
+42,194,QKE alineado,0,0
+42,148,QKE alineado,0,0
+42,88,QKE alineado,1,1
+42,142,QKE alineado,1,1
+42,91,QKE alineado,1,1
+42,197,QKE alineado,0,0
+42,122,QKE alineado,1,1
+42,181,QKE alineado,0,0
+42,167,QKE alineado,0,0
+42,196,QKE alineado,0,0
+42,190,QKE alineado,1,1
+42,54,QKE alineado,1,1
+42,69,QKE alineado,1,1
+42,56,QKE alineado,1,1
+42,95,QKE alineado,1,1
+42,157,QKE alineado,1,1
+73,128,Logística,0,0
+73,76,Logística,0,0
+73,101,Logística,1,1
+73,53,Logística,0,0
+73,140,Logística,1,1
+73,159,Logística,1,1
+73,98,Logística,0,0
+73,163,Logística,0,0
+73,175,Logística,1,1
+73,184,Logística,1,1
+73,50,Logística,0,0
+73,73,Logística,0,0
+73,24,Logística,0,0
+73,115,Logística,1,1
+73,124,Logística,1,1
+73,109,Logística,1,1
+73,32,Logística,0,0
+73,194,Logística,1,1
+73,133,Logística,1,1
+73,31,Logística,1,1
+73,102,Logística,1,1
+73,41,Logística,0,0
+73,61,Logística,0,1
+73,122,Logística,0,1
+73,16,Logística,1,0
+73,195,Logística,0,1
+73,82,Logística,0,0
+73,94,Logística,1,1
+73,44,Logística,1,1
+73,179,Logística,0,0
+73,57,Logística,1,1
+73,190,Logística,1,0
+73,51,Logística,1,1
+73,146,Logística,0,1
+73,97,Logística,1,1
+73,130,Logística,0,0
+73,141,Logística,1,1
+73,125,Logística,0,0
+73,68,Logística,0,1
+73,139,Logística,0,0
+73,128,MLP,0,0
+73,76,MLP,0,0
+73,101,MLP,1,1
+73,53,MLP,0,0
+73,140,MLP,1,1
+73,159,MLP,1,1
+73,98,MLP,0,0
+73,163,MLP,0,0
+73,175,MLP,1,1
+73,184,MLP,1,1
+73,50,MLP,0,0
+73,73,MLP,0,0
+73,24,MLP,0,0
+73,115,MLP,1,1
+73,124,MLP,1,1
+73,109,MLP,1,1
+73,32,MLP,0,0
+73,194,MLP,1,1
+73,133,MLP,1,1
+73,31,MLP,1,1
+73,102,MLP,1,1
+73,41,MLP,0,0
+73,61,MLP,0,1
+73,122,MLP,0,1
+73,16,MLP,1,0
+73,195,MLP,0,1
+73,82,MLP,0,0
+73,94,MLP,1,1
+73,44,MLP,1,1
+73,179,MLP,0,0
+73,57,MLP,1,1
+73,190,MLP,1,1
+73,51,MLP,1,1
+73,146,MLP,0,1
+73,97,MLP,1,1
+73,130,MLP,0,0
+73,141,MLP,1,1
+73,125,MLP,0,0
+73,68,MLP,0,0
+73,139,MLP,0,0
+73,128,linear,0,0
+73,76,linear,0,0
+73,101,linear,1,1
+73,53,linear,0,0
+73,140,linear,1,1
+73,159,linear,1,1
+73,98,linear,0,0
+73,163,linear,0,0
+73,175,linear,1,1
+73,184,linear,1,1
+73,50,linear,0,0
+73,73,linear,0,0
+73,24,linear,0,0
+73,115,linear,1,1
+73,124,linear,1,1
+73,109,linear,1,1
+73,32,linear,0,0
+73,194,linear,1,1
+73,133,linear,1,1
+73,31,linear,1,1
+73,102,linear,1,1
+73,41,linear,0,0
+73,61,linear,0,1
+73,122,linear,0,1
+73,16,linear,1,0
+73,195,linear,0,1
+73,82,linear,0,0
+73,94,linear,1,1
+73,44,linear,1,1
+73,179,linear,0,0
+73,57,linear,1,1
+73,190,linear,1,0
+73,51,linear,1,1
+73,146,linear,0,1
+73,97,linear,1,1
+73,130,linear,0,0
+73,141,linear,1,1
+73,125,linear,0,0
+73,68,linear,0,1
+73,139,linear,0,0
+73,128,rbf,0,0
+73,76,rbf,0,0
+73,101,rbf,1,0
+73,53,rbf,0,0
+73,140,rbf,1,1
+73,159,rbf,1,1
+73,98,rbf,0,0
+73,163,rbf,0,0
+73,175,rbf,1,1
+73,184,rbf,1,1
+73,50,rbf,0,0
+73,73,rbf,0,0
+73,24,rbf,0,0
+73,115,rbf,1,1
+73,124,rbf,1,1
+73,109,rbf,1,1
+73,32,rbf,0,0
+73,194,rbf,1,1
+73,133,rbf,1,1
+73,31,rbf,1,1
+73,102,rbf,1,1
+73,41,rbf,0,0
+73,61,rbf,0,0
+73,122,rbf,0,0
+73,16,rbf,1,1
+73,195,rbf,0,0
+73,82,rbf,0,0
+73,94,rbf,1,1
+73,44,rbf,1,1
+73,179,rbf,0,0
+73,57,rbf,1,1
+73,190,rbf,1,1
+73,51,rbf,1,1
+73,146,rbf,0,0
+73,97,rbf,1,1
+73,130,rbf,0,0
+73,141,rbf,1,1
+73,125,rbf,0,0
+73,68,rbf,0,0
+73,139,rbf,0,0
+73,128,QNN,0,0
+73,76,QNN,0,0
+73,101,QNN,1,1
+73,53,QNN,0,0
+73,140,QNN,1,1
+73,159,QNN,1,1
+73,98,QNN,0,0
+73,163,QNN,0,0
+73,175,QNN,1,1
+73,184,QNN,1,1
+73,50,QNN,0,0
+73,73,QNN,0,0
+73,24,QNN,0,0
+73,115,QNN,1,1
+73,124,QNN,1,1
+73,109,QNN,1,1
+73,32,QNN,0,0
+73,194,QNN,1,1
+73,133,QNN,1,1
+73,31,QNN,1,1
+73,102,QNN,1,1
+73,41,QNN,0,0
+73,61,QNN,0,1
+73,122,QNN,0,0
+73,16,QNN,1,0
+73,195,QNN,0,0
+73,82,QNN,0,0
+73,94,QNN,1,1
+73,44,QNN,1,1
+73,179,QNN,0,0
+73,57,QNN,1,1
+73,190,QNN,1,1
+73,51,QNN,1,1
+73,146,QNN,0,0
+73,97,QNN,1,1
+73,130,QNN,0,0
+73,141,QNN,1,1
+73,125,QNN,0,0
+73,68,QNN,0,0
+73,139,QNN,0,0
+73,128,QKE fijo,0,0
+73,76,QKE fijo,0,0
+73,101,QKE fijo,1,1
+73,53,QKE fijo,0,0
+73,140,QKE fijo,1,1
+73,159,QKE fijo,1,1
+73,98,QKE fijo,0,0
+73,163,QKE fijo,0,0
+73,175,QKE fijo,1,1
+73,184,QKE fijo,1,1
+73,50,QKE fijo,0,0
+73,73,QKE fijo,0,0
+73,24,QKE fijo,0,0
+73,115,QKE fijo,1,1
+73,124,QKE fijo,1,1
+73,109,QKE fijo,1,1
+73,32,QKE fijo,0,0
+73,194,QKE fijo,1,1
+73,133,QKE fijo,1,1
+73,31,QKE fijo,1,1
+73,102,QKE fijo,1,1
+73,41,QKE fijo,0,0
+73,61,QKE fijo,0,0
+73,122,QKE fijo,0,0
+73,16,QKE fijo,1,0
+73,195,QKE fijo,0,0
+73,82,QKE fijo,0,0
+73,94,QKE fijo,1,1
+73,44,QKE fijo,1,1
+73,179,QKE fijo,0,0
+73,57,QKE fijo,1,1
+73,190,QKE fijo,1,0
+73,51,QKE fijo,1,1
+73,146,QKE fijo,0,1
+73,97,QKE fijo,1,1
+73,130,QKE fijo,0,0
+73,141,QKE fijo,1,1
+73,125,QKE fijo,0,0
+73,68,QKE fijo,0,0
+73,139,QKE fijo,0,0
+73,128,QKE alineado,0,0
+73,76,QKE alineado,0,0
+73,101,QKE alineado,1,1
+73,53,QKE alineado,0,0
+73,140,QKE alineado,1,1
+73,159,QKE alineado,1,1
+73,98,QKE alineado,0,0
+73,163,QKE alineado,0,0
+73,175,QKE alineado,1,1
+73,184,QKE alineado,1,1
+73,50,QKE alineado,0,0
+73,73,QKE alineado,0,0
+73,24,QKE alineado,0,0
+73,115,QKE alineado,1,1
+73,124,QKE alineado,1,1
+73,109,QKE alineado,1,1
+73,32,QKE alineado,0,0
+73,194,QKE alineado,1,1
+73,133,QKE alineado,1,1
+73,31,QKE alineado,1,1
+73,102,QKE alineado,1,1
+73,41,QKE alineado,0,0
+73,61,QKE alineado,0,1
+73,122,QKE alineado,0,1
+73,16,QKE alineado,1,0
+73,195,QKE alineado,0,1
+73,82,QKE alineado,0,0
+73,94,QKE alineado,1,1
+73,44,QKE alineado,1,1
+73,179,QKE alineado,0,0
+73,57,QKE alineado,1,1
+73,190,QKE alineado,1,0
+73,51,QKE alineado,1,1
+73,146,QKE alineado,0,1
+73,97,QKE alineado,1,1
+73,130,QKE alineado,0,0
+73,141,QKE alineado,1,1
+73,125,QKE alineado,0,0
+73,68,QKE alineado,0,1
+73,139,QKE alineado,0,0
+101,153,Logística,1,1
+101,179,Logística,1,1
+101,139,Logística,0,0
+101,7,Logística,0,0
+101,127,Logística,1,0
+101,96,Logística,0,0
+101,117,Logística,1,1
+101,128,Logística,0,0
+101,75,Logística,0,0
+101,93,Logística,0,0
+101,195,Logística,0,0
+101,95,Logística,1,1
+101,152,Logística,0,0
+101,107,Logística,1,1
+101,11,Logística,1,0
+101,170,Logística,1,1
+101,199,Logística,0,0
+101,6,Logística,0,0
+101,35,Logística,0,0
+101,16,Logística,0,0
+101,180,Logística,1,0
+101,64,Logística,1,0
+101,53,Logística,1,1
+101,17,Logística,0,0
+101,122,Logística,0,0
+101,186,Logística,1,0
+101,78,Logística,0,0
+101,41,Logística,1,1
+101,181,Logística,0,0
+101,161,Logística,0,0
+101,164,Logística,1,0
+101,111,Logística,0,1
+101,89,Logística,1,1
+101,61,Logística,1,1
+101,28,Logística,1,1
+101,51,Logística,0,0
+101,189,Logística,1,1
+101,123,Logística,0,0
+101,151,Logística,1,1
+101,81,Logística,1,1
+101,153,MLP,1,1
+101,179,MLP,1,1
+101,139,MLP,0,0
+101,7,MLP,0,0
+101,127,MLP,1,0
+101,96,MLP,0,0
+101,117,MLP,1,1
+101,128,MLP,0,0
+101,75,MLP,0,0
+101,93,MLP,0,0
+101,195,MLP,0,0
+101,95,MLP,1,1
+101,152,MLP,0,0
+101,107,MLP,1,1
+101,11,MLP,1,0
+101,170,MLP,1,1
+101,199,MLP,0,0
+101,6,MLP,0,0
+101,35,MLP,0,0
+101,16,MLP,0,0
+101,180,MLP,1,0
+101,64,MLP,1,0
+101,53,MLP,1,1
+101,17,MLP,0,0
+101,122,MLP,0,0
+101,186,MLP,1,0
+101,78,MLP,0,0
+101,41,MLP,1,1
+101,181,MLP,0,0
+101,161,MLP,0,0
+101,164,MLP,1,0
+101,111,MLP,0,1
+101,89,MLP,1,0
+101,61,MLP,1,1
+101,28,MLP,1,1
+101,51,MLP,0,0
+101,189,MLP,1,1
+101,123,MLP,0,0
+101,151,MLP,1,1
+101,81,MLP,1,1
+101,153,linear,1,1
+101,179,linear,1,1
+101,139,linear,0,1
+101,7,linear,0,0
+101,127,linear,1,1
+101,96,linear,0,0
+101,117,linear,1,1
+101,128,linear,0,0
+101,75,linear,0,0
+101,93,linear,0,0
+101,195,linear,0,0
+101,95,linear,1,1
+101,152,linear,0,0
+101,107,linear,1,1
+101,11,linear,1,0
+101,170,linear,1,1
+101,199,linear,0,0
+101,6,linear,0,0
+101,35,linear,0,0
+101,16,linear,0,0
+101,180,linear,1,0
+101,64,linear,1,0
+101,53,linear,1,1
+101,17,linear,0,0
+101,122,linear,0,0
+101,186,linear,1,0
+101,78,linear,0,0
+101,41,linear,1,1
+101,181,linear,0,0
+101,161,linear,0,0
+101,164,linear,1,0
+101,111,linear,0,1
+101,89,linear,1,1
+101,61,linear,1,1
+101,28,linear,1,1
+101,51,linear,0,0
+101,189,linear,1,1
+101,123,linear,0,0
+101,151,linear,1,1
+101,81,linear,1,1
+101,153,rbf,1,1
+101,179,rbf,1,1
+101,139,rbf,0,0
+101,7,rbf,0,0
+101,127,rbf,1,1
+101,96,rbf,0,0
+101,117,rbf,1,1
+101,128,rbf,0,0
+101,75,rbf,0,0
+101,93,rbf,0,0
+101,195,rbf,0,0
+101,95,rbf,1,1
+101,152,rbf,0,0
+101,107,rbf,1,1
+101,11,rbf,1,1
+101,170,rbf,1,1
+101,199,rbf,0,0
+101,6,rbf,0,0
+101,35,rbf,0,0
+101,16,rbf,0,0
+101,180,rbf,1,1
+101,64,rbf,1,0
+101,53,rbf,1,1
+101,17,rbf,0,0
+101,122,rbf,0,0
+101,186,rbf,1,1
+101,78,rbf,0,0
+101,41,rbf,1,1
+101,181,rbf,0,0
+101,161,rbf,0,0
+101,164,rbf,1,1
+101,111,rbf,0,0
+101,89,rbf,1,1
+101,61,rbf,1,1
+101,28,rbf,1,1
+101,51,rbf,0,0
+101,189,rbf,1,1
+101,123,rbf,0,0
+101,151,rbf,1,1
+101,81,rbf,1,1
+101,153,QNN,1,1
+101,179,QNN,1,1
+101,139,QNN,0,0
+101,7,QNN,0,0
+101,127,QNN,1,0
+101,96,QNN,0,0
+101,117,QNN,1,1
+101,128,QNN,0,0
+101,75,QNN,0,0
+101,93,QNN,0,0
+101,195,QNN,0,0
+101,95,QNN,1,1
+101,152,QNN,0,0
+101,107,QNN,1,1
+101,11,QNN,1,1
+101,170,QNN,1,1
+101,199,QNN,0,0
+101,6,QNN,0,0
+101,35,QNN,0,0
+101,16,QNN,0,0
+101,180,QNN,1,1
+101,64,QNN,1,0
+101,53,QNN,1,1
+101,17,QNN,0,0
+101,122,QNN,0,0
+101,186,QNN,1,0
+101,78,QNN,0,0
+101,41,QNN,1,1
+101,181,QNN,0,0
+101,161,QNN,0,1
+101,164,QNN,1,1
+101,111,QNN,0,0
+101,89,QNN,1,0
+101,61,QNN,1,1
+101,28,QNN,1,1
+101,51,QNN,0,0
+101,189,QNN,1,1
+101,123,QNN,0,0
+101,151,QNN,1,1
+101,81,QNN,1,1
+101,153,QKE fijo,1,1
+101,179,QKE fijo,1,1
+101,139,QKE fijo,0,0
+101,7,QKE fijo,0,0
+101,127,QKE fijo,1,0
+101,96,QKE fijo,0,0
+101,117,QKE fijo,1,1
+101,128,QKE fijo,0,0
+101,75,QKE fijo,0,0
+101,93,QKE fijo,0,0
+101,195,QKE fijo,0,0
+101,95,QKE fijo,1,1
+101,152,QKE fijo,0,0
+101,107,QKE fijo,1,1
+101,11,QKE fijo,1,0
+101,170,QKE fijo,1,1
+101,199,QKE fijo,0,1
+101,6,QKE fijo,0,0
+101,35,QKE fijo,0,0
+101,16,QKE fijo,0,0
+101,180,QKE fijo,1,1
+101,64,QKE fijo,1,0
+101,53,QKE fijo,1,1
+101,17,QKE fijo,0,0
+101,122,QKE fijo,0,0
+101,186,QKE fijo,1,0
+101,78,QKE fijo,0,0
+101,41,QKE fijo,1,1
+101,181,QKE fijo,0,0
+101,161,QKE fijo,0,1
+101,164,QKE fijo,1,0
+101,111,QKE fijo,0,1
+101,89,QKE fijo,1,0
+101,61,QKE fijo,1,1
+101,28,QKE fijo,1,1
+101,51,QKE fijo,0,0
+101,189,QKE fijo,1,1
+101,123,QKE fijo,0,1
+101,151,QKE fijo,1,1
+101,81,QKE fijo,1,1
+101,153,QKE alineado,1,1
+101,179,QKE alineado,1,1
+101,139,QKE alineado,0,1
+101,7,QKE alineado,0,0
+101,127,QKE alineado,1,1
+101,96,QKE alineado,0,0
+101,117,QKE alineado,1,1
+101,128,QKE alineado,0,0
+101,75,QKE alineado,0,0
+101,93,QKE alineado,0,0
+101,195,QKE alineado,0,0
+101,95,QKE alineado,1,1
+101,152,QKE alineado,0,0
+101,107,QKE alineado,1,1
+101,11,QKE alineado,1,0
+101,170,QKE alineado,1,1
+101,199,QKE alineado,0,0
+101,6,QKE alineado,0,0
+101,35,QKE alineado,0,0
+101,16,QKE alineado,0,0
+101,180,QKE alineado,1,0
+101,64,QKE alineado,1,0
+101,53,QKE alineado,1,1
+101,17,QKE alineado,0,0
+101,122,QKE alineado,0,0
+101,186,QKE alineado,1,0
+101,78,QKE alineado,0,0
+101,41,QKE alineado,1,1
+101,181,QKE alineado,0,0
+101,161,QKE alineado,0,0
+101,164,QKE alineado,1,0
+101,111,QKE alineado,0,1
+101,89,QKE alineado,1,1
+101,61,QKE alineado,1,1
+101,28,QKE alineado,1,1
+101,51,QKE alineado,0,0
+101,189,QKE alineado,1,1
+101,123,QKE alineado,0,0
+101,151,QKE alineado,1,1
+101,81,QKE alineado,1,1
+137,12,Logística,1,1
+137,30,Logística,1,0
+137,113,Logística,0,0
+137,123,Logística,1,1
+137,2,Logística,1,1
+137,21,Logística,1,1
+137,199,Logística,0,0
+137,43,Logística,0,0
+137,116,Logística,0,0
+137,55,Logística,1,1
+137,151,Logística,0,0
+137,1,Logística,0,0
+137,198,Logística,0,0
+137,102,Logística,0,0
+137,172,Logística,1,1
+137,62,Logística,0,0
+137,29,Logística,0,0
+137,192,Logística,0,0
+137,35,Logística,1,0
+137,88,Logística,1,1
+137,23,Logística,1,1
+137,101,Logística,1,1
+137,48,Logística,0,0
+137,87,Logística,1,1
+137,4,Logística,0,0
+137,96,Logística,0,0
+137,115,Logística,0,0
+137,15,Logística,1,0
+137,118,Logística,1,0
+137,135,Logística,1,1
+137,125,Logística,0,1
+137,64,Logística,0,0
+137,59,Logística,0,0
+137,146,Logística,0,0
+137,63,Logística,1,0
+137,177,Logística,1,0
+137,132,Logística,1,1
+137,73,Logística,0,0
+137,44,Logística,1,1
+137,19,Logística,1,0
+137,12,MLP,1,1
+137,30,MLP,1,0
+137,113,MLP,0,0
+137,123,MLP,1,1
+137,2,MLP,1,1
+137,21,MLP,1,1
+137,199,MLP,0,0
+137,43,MLP,0,0
+137,116,MLP,0,0
+137,55,MLP,1,1
+137,151,MLP,0,0
+137,1,MLP,0,0
+137,198,MLP,0,0
+137,102,MLP,0,0
+137,172,MLP,1,1
+137,62,MLP,0,0
+137,29,MLP,0,0
+137,192,MLP,0,0
+137,35,MLP,1,0
+137,88,MLP,1,1
+137,23,MLP,1,1
+137,101,MLP,1,1
+137,48,MLP,0,0
+137,87,MLP,1,1
+137,4,MLP,0,0
+137,96,MLP,0,0
+137,115,MLP,0,0
+137,15,MLP,1,0
+137,118,MLP,1,0
+137,135,MLP,1,1
+137,125,MLP,0,1
+137,64,MLP,0,0
+137,59,MLP,0,0
+137,146,MLP,0,0
+137,63,MLP,1,0
+137,177,MLP,1,0
+137,132,MLP,1,1
+137,73,MLP,0,0
+137,44,MLP,1,1
+137,19,MLP,1,0
+137,12,linear,1,1
+137,30,linear,1,0
+137,113,linear,0,0
+137,123,linear,1,1
+137,2,linear,1,1
+137,21,linear,1,1
+137,199,linear,0,0
+137,43,linear,0,0
+137,116,linear,0,0
+137,55,linear,1,1
+137,151,linear,0,0
+137,1,linear,0,0
+137,198,linear,0,0
+137,102,linear,0,0
+137,172,linear,1,1
+137,62,linear,0,0
+137,29,linear,0,0
+137,192,linear,0,0
+137,35,linear,1,0
+137,88,linear,1,1
+137,23,linear,1,1
+137,101,linear,1,1
+137,48,linear,0,0
+137,87,linear,1,1
+137,4,linear,0,0
+137,96,linear,0,0
+137,115,linear,0,0
+137,15,linear,1,0
+137,118,linear,1,0
+137,135,linear,1,1
+137,125,linear,0,1
+137,64,linear,0,0
+137,59,linear,0,0
+137,146,linear,0,0
+137,63,linear,1,0
+137,177,linear,1,0
+137,132,linear,1,1
+137,73,linear,0,0
+137,44,linear,1,1
+137,19,linear,1,0
+137,12,rbf,1,1
+137,30,rbf,1,1
+137,113,rbf,0,0
+137,123,rbf,1,1
+137,2,rbf,1,1
+137,21,rbf,1,1
+137,199,rbf,0,0
+137,43,rbf,0,0
+137,116,rbf,0,0
+137,55,rbf,1,1
+137,151,rbf,0,0
+137,1,rbf,0,0
+137,198,rbf,0,0
+137,102,rbf,0,0
+137,172,rbf,1,1
+137,62,rbf,0,0
+137,29,rbf,0,0
+137,192,rbf,0,0
+137,35,rbf,1,1
+137,88,rbf,1,1
+137,23,rbf,1,1
+137,101,rbf,1,1
+137,48,rbf,0,0
+137,87,rbf,1,1
+137,4,rbf,0,0
+137,96,rbf,0,0
+137,115,rbf,0,0
+137,15,rbf,1,1
+137,118,rbf,1,1
+137,135,rbf,1,1
+137,125,rbf,0,0
+137,64,rbf,0,0
+137,59,rbf,0,0
+137,146,rbf,0,0
+137,63,rbf,1,1
+137,177,rbf,1,1
+137,132,rbf,1,1
+137,73,rbf,0,0
+137,44,rbf,1,1
+137,19,rbf,1,0
+137,12,QNN,1,1
+137,30,QNN,1,0
+137,113,QNN,0,0
+137,123,QNN,1,1
+137,2,QNN,1,1
+137,21,QNN,1,1
+137,199,QNN,0,0
+137,43,QNN,0,0
+137,116,QNN,0,0
+137,55,QNN,1,1
+137,151,QNN,0,0
+137,1,QNN,0,0
+137,198,QNN,0,0
+137,102,QNN,0,0
+137,172,QNN,1,1
+137,62,QNN,0,0
+137,29,QNN,0,0
+137,192,QNN,0,0
+137,35,QNN,1,1
+137,88,QNN,1,1
+137,23,QNN,1,1
+137,101,QNN,1,1
+137,48,QNN,0,0
+137,87,QNN,1,1
+137,4,QNN,0,0
+137,96,QNN,0,0
+137,115,QNN,0,0
+137,15,QNN,1,1
+137,118,QNN,1,1
+137,135,QNN,1,1
+137,125,QNN,0,1
+137,64,QNN,0,0
+137,59,QNN,0,0
+137,146,QNN,0,0
+137,63,QNN,1,1
+137,177,QNN,1,1
+137,132,QNN,1,1
+137,73,QNN,0,0
+137,44,QNN,1,1
+137,19,QNN,1,0
+137,12,QKE fijo,1,1
+137,30,QKE fijo,1,0
+137,113,QKE fijo,0,0
+137,123,QKE fijo,1,1
+137,2,QKE fijo,1,1
+137,21,QKE fijo,1,1
+137,199,QKE fijo,0,0
+137,43,QKE fijo,0,0
+137,116,QKE fijo,0,0
+137,55,QKE fijo,1,1
+137,151,QKE fijo,0,0
+137,1,QKE fijo,0,0
+137,198,QKE fijo,0,0
+137,102,QKE fijo,0,0
+137,172,QKE fijo,1,1
+137,62,QKE fijo,0,0
+137,29,QKE fijo,0,0
+137,192,QKE fijo,0,0
+137,35,QKE fijo,1,0
+137,88,QKE fijo,1,1
+137,23,QKE fijo,1,0
+137,101,QKE fijo,1,1
+137,48,QKE fijo,0,0
+137,87,QKE fijo,1,1
+137,4,QKE fijo,0,0
+137,96,QKE fijo,0,0
+137,115,QKE fijo,0,0
+137,15,QKE fijo,1,0
+137,118,QKE fijo,1,0
+137,135,QKE fijo,1,1
+137,125,QKE fijo,0,1
+137,64,QKE fijo,0,0
+137,59,QKE fijo,0,0
+137,146,QKE fijo,0,0
+137,63,QKE fijo,1,0
+137,177,QKE fijo,1,0
+137,132,QKE fijo,1,1
+137,73,QKE fijo,0,0
+137,44,QKE fijo,1,1
+137,19,QKE fijo,1,0
+137,12,QKE alineado,1,1
+137,30,QKE alineado,1,0
+137,113,QKE alineado,0,0
+137,123,QKE alineado,1,1
+137,2,QKE alineado,1,1
+137,21,QKE alineado,1,1
+137,199,QKE alineado,0,0
+137,43,QKE alineado,0,0
+137,116,QKE alineado,0,0
+137,55,QKE alineado,1,1
+137,151,QKE alineado,0,0
+137,1,QKE alineado,0,0
+137,198,QKE alineado,0,0
+137,102,QKE alineado,0,0
+137,172,QKE alineado,1,1
+137,62,QKE alineado,0,0
+137,29,QKE alineado,0,0
+137,192,QKE alineado,0,0
+137,35,QKE alineado,1,0
+137,88,QKE alineado,1,1
+137,23,QKE alineado,1,0
+137,101,QKE alineado,1,1
+137,48,QKE alineado,0,0
+137,87,QKE alineado,1,1
+137,4,QKE alineado,0,0
+137,96,QKE alineado,0,0
+137,115,QKE alineado,0,0
+137,15,QKE alineado,1,0
+137,118,QKE alineado,1,0
+137,135,QKE alineado,1,1
+137,125,QKE alineado,0,1
+137,64,QKE alineado,0,0
+137,59,QKE alineado,0,0
+137,146,QKE alineado,0,0
+137,63,QKE alineado,1,0
+137,177,QKE alineado,1,0
+137,132,QKE alineado,1,1
+137,73,QKE alineado,0,1
+137,44,QKE alineado,1,1
+137,19,QKE alineado,1,0
+181,77,Logística,1,1
+181,39,Logística,0,0
+181,17,Logística,1,1
+181,115,Logística,1,1
+181,12,Logística,1,1
+181,11,Logística,0,0
+181,21,Logística,0,0
+181,6,Logística,1,1
+181,166,Logística,0,1
+181,75,Logística,1,1
+181,150,Logística,0,0
+181,154,Logística,0,0
+181,187,Logística,1,1
+181,146,Logística,0,0
+181,52,Logística,1,1
+181,105,Logística,1,1
+181,137,Logística,1,1
+181,134,Logística,1,1
+181,155,Logística,0,0
+181,135,Logística,0,0
+181,184,Logística,0,0
+181,180,Logística,0,0
+181,22,Logística,0,0
+181,197,Logística,1,0
+181,64,Logística,1,1
+181,165,Logística,0,0
+181,59,Logística,0,0
+181,147,Logística,1,1
+181,182,Logística,1,1
+181,170,Logística,1,1
+181,116,Logística,0,1
+181,198,Logística,0,1
+181,82,Logística,0,0
+181,102,Logística,1,1
+181,15,Logística,1,0
+181,118,Logística,1,1
+181,104,Logística,0,0
+181,98,Logística,1,1
+181,121,Logística,0,0
+181,174,Logística,0,0
+181,77,MLP,1,1
+181,39,MLP,0,0
+181,17,MLP,1,1
+181,115,MLP,1,1
+181,12,MLP,1,1
+181,11,MLP,0,0
+181,21,MLP,0,0
+181,6,MLP,1,1
+181,166,MLP,0,1
+181,75,MLP,1,1
+181,150,MLP,0,0
+181,154,MLP,0,0
+181,187,MLP,1,1
+181,146,MLP,0,0
+181,52,MLP,1,1
+181,105,MLP,1,1
+181,137,MLP,1,1
+181,134,MLP,1,1
+181,155,MLP,0,0
+181,135,MLP,0,0
+181,184,MLP,0,0
+181,180,MLP,0,0
+181,22,MLP,0,0
+181,197,MLP,1,0
+181,64,MLP,1,1
+181,165,MLP,0,0
+181,59,MLP,0,0
+181,147,MLP,1,1
+181,182,MLP,1,1
+181,170,MLP,1,1
+181,116,MLP,0,1
+181,198,MLP,0,1
+181,82,MLP,0,0
+181,102,MLP,1,1
+181,15,MLP,1,0
+181,118,MLP,1,1
+181,104,MLP,0,0
+181,98,MLP,1,1
+181,121,MLP,0,0
+181,174,MLP,0,0
+181,77,linear,1,1
+181,39,linear,0,0
+181,17,linear,1,1
+181,115,linear,1,1
+181,12,linear,1,0
+181,11,linear,0,0
+181,21,linear,0,0
+181,6,linear,1,1
+181,166,linear,0,1
+181,75,linear,1,1
+181,150,linear,0,0
+181,154,linear,0,0
+181,187,linear,1,1
+181,146,linear,0,0
+181,52,linear,1,1
+181,105,linear,1,1
+181,137,linear,1,1
+181,134,linear,1,1
+181,155,linear,0,0
+181,135,linear,0,0
+181,184,linear,0,0
+181,180,linear,0,0
+181,22,linear,0,0
+181,197,linear,1,0
+181,64,linear,1,1
+181,165,linear,0,0
+181,59,linear,0,0
+181,147,linear,1,1
+181,182,linear,1,1
+181,170,linear,1,1
+181,116,linear,0,0
+181,198,linear,0,1
+181,82,linear,0,0
+181,102,linear,1,1
+181,15,linear,1,0
+181,118,linear,1,1
+181,104,linear,0,0
+181,98,linear,1,1
+181,121,linear,0,0
+181,174,linear,0,0
+181,77,rbf,1,1
+181,39,rbf,0,0
+181,17,rbf,1,1
+181,115,rbf,1,1
+181,12,rbf,1,1
+181,11,rbf,0,0
+181,21,rbf,0,0
+181,6,rbf,1,1
+181,166,rbf,0,0
+181,75,rbf,1,1
+181,150,rbf,0,0
+181,154,rbf,0,0
+181,187,rbf,1,1
+181,146,rbf,0,0
+181,52,rbf,1,1
+181,105,rbf,1,1
+181,137,rbf,1,1
+181,134,rbf,1,1
+181,155,rbf,0,0
+181,135,rbf,0,0
+181,184,rbf,0,0
+181,180,rbf,0,0
+181,22,rbf,0,0
+181,197,rbf,1,1
+181,64,rbf,1,1
+181,165,rbf,0,0
+181,59,rbf,0,0
+181,147,rbf,1,1
+181,182,rbf,1,1
+181,170,rbf,1,1
+181,116,rbf,0,0
+181,198,rbf,0,0
+181,82,rbf,0,0
+181,102,rbf,1,1
+181,15,rbf,1,1
+181,118,rbf,1,1
+181,104,rbf,0,0
+181,98,rbf,1,1
+181,121,rbf,0,0
+181,174,rbf,0,0
+181,77,QNN,1,1
+181,39,QNN,0,0
+181,17,QNN,1,1
+181,115,QNN,1,1
+181,12,QNN,1,1
+181,11,QNN,0,0
+181,21,QNN,0,0
+181,6,QNN,1,1
+181,166,QNN,0,0
+181,75,QNN,1,1
+181,150,QNN,0,0
+181,154,QNN,0,0
+181,187,QNN,1,1
+181,146,QNN,0,0
+181,52,QNN,1,1
+181,105,QNN,1,1
+181,137,QNN,1,1
+181,134,QNN,1,1
+181,155,QNN,0,0
+181,135,QNN,0,0
+181,184,QNN,0,0
+181,180,QNN,0,0
+181,22,QNN,0,0
+181,197,QNN,1,0
+181,64,QNN,1,1
+181,165,QNN,0,0
+181,59,QNN,0,0
+181,147,QNN,1,1
+181,182,QNN,1,1
+181,170,QNN,1,1
+181,116,QNN,0,1
+181,198,QNN,0,1
+181,82,QNN,0,0
+181,102,QNN,1,1
+181,15,QNN,1,0
+181,118,QNN,1,1
+181,104,QNN,0,0
+181,98,QNN,1,1
+181,121,QNN,0,0
+181,174,QNN,0,0
+181,77,QKE fijo,1,1
+181,39,QKE fijo,0,0
+181,17,QKE fijo,1,1
+181,115,QKE fijo,1,1
+181,12,QKE fijo,1,1
+181,11,QKE fijo,0,0
+181,21,QKE fijo,0,0
+181,6,QKE fijo,1,1
+181,166,QKE fijo,0,1
+181,75,QKE fijo,1,1
+181,150,QKE fijo,0,0
+181,154,QKE fijo,0,0
+181,187,QKE fijo,1,1
+181,146,QKE fijo,0,0
+181,52,QKE fijo,1,1
+181,105,QKE fijo,1,1
+181,137,QKE fijo,1,1
+181,134,QKE fijo,1,1
+181,155,QKE fijo,0,0
+181,135,QKE fijo,0,0
+181,184,QKE fijo,0,0
+181,180,QKE fijo,0,0
+181,22,QKE fijo,0,0
+181,197,QKE fijo,1,0
+181,64,QKE fijo,1,1
+181,165,QKE fijo,0,0
+181,59,QKE fijo,0,0
+181,147,QKE fijo,1,1
+181,182,QKE fijo,1,1
+181,170,QKE fijo,1,1
+181,116,QKE fijo,0,0
+181,198,QKE fijo,0,1
+181,82,QKE fijo,0,0
+181,102,QKE fijo,1,1
+181,15,QKE fijo,1,0
+181,118,QKE fijo,1,1
+181,104,QKE fijo,0,0
+181,98,QKE fijo,1,1
+181,121,QKE fijo,0,0
+181,174,QKE fijo,0,0
+181,77,QKE alineado,1,1
+181,39,QKE alineado,0,0
+181,17,QKE alineado,1,1
+181,115,QKE alineado,1,1
+181,12,QKE alineado,1,1
+181,11,QKE alineado,0,0
+181,21,QKE alineado,0,0
+181,6,QKE alineado,1,1
+181,166,QKE alineado,0,1
+181,75,QKE alineado,1,1
+181,150,QKE alineado,0,0
+181,154,QKE alineado,0,0
+181,187,QKE alineado,1,1
+181,146,QKE alineado,0,0
+181,52,QKE alineado,1,1
+181,105,QKE alineado,1,1
+181,137,QKE alineado,1,1
+181,134,QKE alineado,1,1
+181,155,QKE alineado,0,0
+181,135,QKE alineado,0,0
+181,184,QKE alineado,0,0
+181,180,QKE alineado,0,0
+181,22,QKE alineado,0,0
+181,197,QKE alineado,1,0
+181,64,QKE alineado,1,1
+181,165,QKE alineado,0,0
+181,59,QKE alineado,0,0
+181,147,QKE alineado,1,1
+181,182,QKE alineado,1,1
+181,170,QKE alineado,1,1
+181,116,QKE alineado,0,0
+181,198,QKE alineado,0,1
+181,82,QKE alineado,0,0
+181,102,QKE alineado,1,1
+181,15,QKE alineado,1,0
+181,118,QKE alineado,1,1
+181,104,QKE alineado,0,0
+181,98,QKE alineado,1,1
+181,121,QKE alineado,0,0
+181,174,QKE alineado,0,0

@@ -1,7 +1,9 @@
 """Probar el entorno del taller sin ejecutar ni guardar los notebooks."""
+import argparse
 import sys
 from textwrap import dedent
 
+from .run import add_kernel_argument, execute_notebook
 from .sessions import project_root
 
 
@@ -22,6 +24,13 @@ def check_simulators():
 
 
 def main():
+    parser = argparse.ArgumentParser(
+        prog="uv run --locked python -m src.check",
+        description="Comprueba el kernel de Jupyter y los simuladores del taller.",
+    )
+    add_kernel_argument(parser)
+    args = parser.parse_args()
+
     from nbclient import NotebookClient
     from nbclient.exceptions import CellExecutionError
     from nbformat.v4 import new_code_cell, new_notebook
@@ -41,9 +50,12 @@ def main():
         check_simulators()
     """))
     notebook = new_notebook(cells=[cell])
-    print("Probando el kernel de Jupyter y los simuladores en CPU…", flush=True)
+    print(f"Probando el kernel de Jupyter {args.kernel!r} y los simuladores en CPU…", flush=True)
     try:
-        NotebookClient(notebook, kernel_name="python3", timeout=120).execute(cwd=str(folder))
+        client = NotebookClient(notebook, kernel_name=args.kernel, timeout=120)
+        execute_notebook(client, cwd=str(folder))
+    except FileNotFoundError as exc:
+        parser.exit(1, f"{exc}\n")
     except CellExecutionError as exc:
         raise SystemExit(
             f"{exc.ename}: {exc.evalue}\nConsulta INSTALACION.md para revisar el entorno."

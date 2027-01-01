@@ -134,22 +134,6 @@ def bell_diagnostics(state):
             **{basis: state.expectation_value(Pauli(basis)).real for basis in ("XX", "ZZ")}}
 
 
-def plot_qubit(theta, phi):
-    import matplotlib.pyplot as plt
-    from qiskit.visualization import plot_bloch_vector
-
-    state = Statevector.from_instruction(qubit(theta, phi))
-    fig = plt.figure(figsize=(8, 3))
-    plot_bloch_vector(bloch(state), ax=fig.add_subplot(121, projection="3d"))
-    ax = fig.add_subplot(122)
-    p0 = [measurement_distribution(state, axis)[0] for axis in "XYZ"]
-    ax.bar(list("XYZ"), p0, label="+1", color="#0072B2")
-    ax.bar(list("XYZ"), 1 - np.asarray(p0), bottom=p0, label="−1", color="#D55E00")
-    ax.set(ylabel="Probabilidad", ylim=(0, 1), xlabel="Base")
-    ax.legend()
-    return fig
-
-
 def fidelity_sampling_check(probability, replicas):
     """Contrastar las réplicas de Aer con la desviación binomial."""
     return [{"shots": shots, "replicas": len(values), "media": values.mean(),

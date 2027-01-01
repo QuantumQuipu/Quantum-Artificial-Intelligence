@@ -7,7 +7,7 @@ que enseña algo y delega aquí la geometría de la figura.
 El color significa lo mismo que en las ecuaciones del laboratorio:
 
 - azul      · |0⟩, el resultado +1, las poblaciones, los qubits de Alice y lo exacto;
-- naranja   · |1⟩, el resultado −1, el qubit de Bob y lo estimado con shots;
+- naranja   · |1⟩, el resultado −1, el qubit de Bob y lo estimado por muestreo;
 - verde     · fases relativas y coherencias;
 - morado    · parámetros (θ, α, p) y el estado |ψ⟩ que se prepara o se teletransporta.
 
@@ -26,8 +26,6 @@ from . import (AZUL, CMAP_SIGNO, MORADO, NARANJA, PIZARRA, REJILLA, TINTA, VERDE
 
 # Cadenas de dos bits en el orden de Qiskit (q1 a la izquierda, q0 a la derecha).
 BITS = ["00", "01", "10", "11"]
-# Puntuación de la Ec. (9): +1 si los dos bits coinciden y −1 si difieren.
-PARITY = np.array([1, -1, -1, 1])
 # Color de cada cadena según su aportación al correlador: azul suma, naranja resta.
 PARITY_COLORS = [AZUL, NARANJA, NARANJA, AZUL]
 SUBSCRIPT = str.maketrans("0123456789", "₀₁₂₃₄₅₆₇₈₉")
@@ -129,8 +127,8 @@ def bloch_arrow(ax, vector, color=MORADO, lw=2.6, shadow=False, ghost=False, zor
 def amplitude_plane(ax, amplitudes):
     """Dibujar las dos amplitudes como flechas en el plano complejo.
 
-    α (amplitud de |0⟩) va en azul y β (amplitud de |1⟩) en naranja; el arco verde es la fase
-    relativa φ = arg β − arg α, la única fase con consecuencias medibles.
+    α (amplitud de |0⟩) va en azul y β (amplitud de |1⟩) en naranja. El arco verde indica
+    la fase relativa del estado actual, que puede diferir de la fase de preparación φ.
     """
     alpha, beta = np.asarray(amplitudes, complex)
     ax.set_aspect("equal")
@@ -142,14 +140,18 @@ def amplitude_plane(ax, amplitudes):
     ax.plot([0, 0], [-1.1, 1.1], color=tint(PIZARRA, .4), lw=.8)
     ax.text(1.18, -.05, "Re", ha="right", va="top", fontsize=8.5, color=PIZARRA)
     ax.text(.05, 1.18, "Im", ha="left", va="top", fontsize=8.5, color=PIZARRA)
-    # Arco de la fase relativa, medido desde la dirección de α hasta la de β.
-    if abs(alpha) > .05 and abs(beta) > .05:
-        start, relative = np.degrees(np.angle(alpha)), np.degrees(np.angle(beta / alpha)) % 360
-        if 1 < relative < 359:
-            ax.add_patch(Arc((0, 0), .56, .56, angle=start, theta1=0, theta2=relative, color=VERDE, lw=2))
-            middle = np.radians(start + relative / 2)
-            ax.text(.43 * np.cos(middle), .43 * np.sin(middle), "φ", color=VERDE, fontsize=10.5,
-                    ha="center", va="center", fontweight="bold")
+    # arg(α*β) elimina la fase global. En los polos una amplitud se anula.
+    phase = "no definida"
+    if min(abs(alpha), abs(beta)) > 1e-12:
+        relative = np.degrees(np.angle(alpha.conjugate() * beta))
+        phase = _number(relative, 1).removesuffix(".0").replace("-", "−") + "°"
+        if abs(relative) > 1:
+            start = np.degrees(np.angle(alpha))
+            # Matplotlib recorre los arcos en sentido antihorario, incluso si la fase es negativa.
+            ax.add_patch(Arc((0, 0), .56, .56, angle=start, theta1=min(0, relative),
+                             theta2=max(0, relative), color=VERDE, lw=2))
+    ax.text(0, -1.7, f"Fase relativa {phase}", ha="center", va="top",
+            fontsize=9.5, color=VERDE, fontweight="bold")
     # α se dibuja con anillo y β con punto para distinguirlas cuando coinciden.
     for value, color, ring in ((alpha, AZUL, True), (beta, NARANJA, False)):
         ax.plot([0, value.real], [0, value.imag], color=color, lw=2.4, solid_capstyle="round",
@@ -222,7 +224,7 @@ def qubit_view(amplitudes, axes=None, trail=None, gate=None, step=None):
     # c) Probabilidades por base; el título anuncia la base en la que el resultado es seguro.
     probability_columns(columns, plus_one)
     sure = [basis for basis, value in zip("XYZ", plus_one) if min(value, 1 - value) < 1e-9]
-    panel(columns, "c", f"Resultado seguro en {' y '.join(sure)}" if sure else "Ninguna base da certeza")
+    panel(columns, "c", f"Resultado seguro en {' y '.join(sure)}" if sure else "±1 posibles en X, Y y Z")
     columns.legend(loc="upper center", bbox_to_anchor=(.5, -.24), ncol=2, fontsize=8.5, handlelength=1.2)
     return fig
 
@@ -230,7 +232,7 @@ def qubit_view(amplitudes, axes=None, trail=None, gate=None, step=None):
 def phase_curves(degrees, simulated, predicted):
     """Resumir la animación de la fase: P(+1) en X, Y y Z frente a φ, sin H y con H.
 
-    degrees    fases φ en grados.
+    degrees    fases de preparación φ en grados.
     simulated  {"sin H": matriz (fases, 3), "con H": ...} con P(+1) en X, Y, Z del simulador.
     predicted  mismas claves, con las curvas de las Ecs. (4a) y (5a) en una rejilla fina:
                cada valor es (grados, matriz).
@@ -251,7 +253,7 @@ def phase_curves(degrees, simulated, predicted):
             ax.annotate(basis, (fine[where], curves[where, k]), xytext=(0, 9), textcoords="offset points",
                         ha="center", fontsize=10.5, fontweight="bold", color=color,
                         bbox=dict(fc="white", ec="none", pad=1))
-        ax.set(xlim=(0, 360), ylim=(-.06, 1.14), xticks=range(0, 361, 90), xlabel="Fase relativa φ (°)")
+        ax.set(xlim=(0, 360), ylim=(-.06, 1.14), xticks=range(0, 361, 90), xlabel="Fase de preparación φ (°)")
         ax.xaxis.label.set_color(VERDE)
         soft_grid(ax)
         panel(ax, letter, f"{name}: la fase no se ve en {flat[0]}" if flat else name)
@@ -510,10 +512,10 @@ def chsh_view(degrees, population_term, coherence_term, simulated, fixed, estima
     coherence_term   2 sin β ⟨XX⟩ del par de Bell, la parte que aportan sus coherencias.
     simulated        {fuente: S(β) evaluado con el simulador}; la primera fuente es Bell.
     fixed            ángulo β de la Ec. (10), en grados.
-    estimates        {fuente: lista de (shots por pareja de ajustes, S estimado, error estándar)}.
+    estimates        {fuente: lista de (mediciones por pareja de ajustes, S estimado, error estándar)}.
     exact            {fuente: S exacto en el ángulo fixed}.
 
-    Panel a: S frente a β con la cota local y la de Tsirelson. Panel b: estimaciones con shots.
+    Panel a: S frente a β con la cota local y la de Tsirelson. Panel b: estimaciones por muestreo.
     """
     first, second = list(simulated)
     fig, (curve, shots) = plt.subplots(1, 2, figsize=(10, 3.9), layout="constrained", width_ratios=[1.45, 1])
@@ -539,7 +541,7 @@ def chsh_view(degrees, population_term, coherence_term, simulated, fixed, estima
     curve.xaxis.label.set_color(MORADO)
     curve.legend(loc="lower left", fontsize=9)
     panel(curve, "a", f"Solo {first} cruza la cota local")
-    # b) Estimaciones con shots (naranja) frente a los valores exactos (azul).
+    # b) Estimaciones por muestreo (naranja) frente a los valores exactos (azul).
     budgets = [entry[0] for entry in estimates[first]]
     for j, (name, marker, fill) in enumerate(((first, "o", NARANJA), (second, "s", "white"))):
         value = np.array([entry[1] for entry in estimates[name]])
@@ -550,11 +552,11 @@ def chsh_view(degrees, population_term, coherence_term, simulated, fixed, estima
         shots.annotate(f"{name} exacto: {exact[name]:.2f}", (len(budgets) - .52, exact[name]), xytext=(0, 5),
                        textcoords="offset points", ha="right", fontsize=8.5, color=AZUL)
     reference_line(shots, 2, "cota local 2")
-    shots.set(xlim=(-.5, len(budgets) - .5), ylim=(.75, 3.6), xlabel="Shots por pareja de ajustes")
+    shots.set(xlim=(-.5, len(budgets) - .5), ylim=(.75, 3.6), xlabel="Mediciones por pareja de ajustes")
     shots.set_xticks(range(len(budgets)), [str(b) for b in budgets])
     shots.legend(loc="upper left", fontsize=8.5, ncol=1)
     soft_grid(shots)
-    panel(shots, "b", "Con shots, la violación sigue clara")
+    panel(shots, "b", "Bell supera la cota local")
     return fig
 
 
@@ -586,7 +588,7 @@ def teleport_steps(counts=None):
     """Dibujar el protocolo de teletransportación por etapas y, si se dan, las cuentas de Alice.
 
     counts  diccionario de Qiskit {cadena m1 m0: número de ejecuciones}. Con él se añade un panel
-            que compara las cuatro ramas con el valor esperado (un cuarto de los shots) y su
+            que compara las cuatro ramas con el valor esperado (un cuarto de las ejecuciones) y su
             banda binomial de ±1 desviación estándar.
 
     En el circuito, Alice (q0, q1 y los bits m0, m1) va en azul, Bob (q2 y sus correcciones) en
@@ -749,12 +751,12 @@ def bloch_compare(panels):
 
 
 # ----------------------------------------------------------------------------------------------
-# Sección 4 · Ruido de fase y presupuesto de shots
+# Sección 4 · Ruido de fase y presupuesto de mediciones
 # ----------------------------------------------------------------------------------------------
 def noise_view(rows):
     """Leer a la vez el efecto del canal de fase y el del muestreo.
 
-    rows  filas de la tabla ruido_y_shots: tres presupuestos de shots por cada probabilidad p.
+    rows  filas de la tabla ruido_y_shots: tres presupuestos de mediciones por cada probabilidad p.
 
     Panel a: fidelidad exacta (línea azul), densidad de Aer (círculos huecos) y estimaciones con
     ±1 error estándar (naranja, un marcador por presupuesto, desplazadas en horizontal para que
@@ -764,7 +766,7 @@ def noise_view(rows):
     exact = {row["error_fase"]: row for row in rows}
     p = np.array(sorted(exact))
     fine = np.linspace(p.min(), p.max(), 101)
-    # a) El canal fija el centro (línea azul); los shots solo cambian la dispersión (naranja).
+    # a) El canal fija el centro (línea azul); el muestreo determina la dispersión (naranja).
     fidelity.plot(fine, 1 - fine, color=AZUL, label="exacta: 1 − p")
     fidelity.plot(p, [exact[x]["F_aer"] for x in p], "o", ms=9, mfc="none", mec=AZUL, mew=1.5, label="densidad de Aer")
     budgets = sorted({row["shots"] for row in rows})
@@ -772,13 +774,13 @@ def noise_view(rows):
         subset = [row for row in rows if row["shots"] == shots]
         fidelity.errorbar([row["error_fase"] + (j - 1) * .011 for row in subset], [row["F_estimada"] for row in subset],
                           [row["error_estandar"] for row in subset], fmt=marker, ms=5.5, capsize=2.5,
-                          color=tint(NARANJA, shade), label=f"{shots} shots ± 1 EE")
+                          color=tint(NARANJA, shade), label=f"{shots} mediciones ± 1 EE")
     fidelity.set(xlim=(-.035, .545), ylim=(.38, 1.06), xlabel="Probabilidad p de error de fase", ylabel="Fidelidad de Bob")
     fidelity.xaxis.label.set_color(MORADO)
     fidelity.legend(loc="lower left", fontsize=9)
     soft_grid(fidelity)
-    note(fidelity, "p = 0.2 → F = 0.80\ncon cualquier número de shots", (.2, .8), (.36, .93), color=AZUL)
-    panel(fidelity, "a", "El canal fija el centro; los shots, la dispersión")
+    note(fidelity, "p = 0.2 → F = 0.80\npara todo presupuesto", (.2, .8), (.36, .93), color=AZUL)
+    panel(fidelity, "a", "La fidelidad exacta depende del canal")
     # b) La coherencia depende solo del canal: recta |1 − 2p| / 2 y valores del simulador.
     coherence.plot(fine, np.abs(1 - 2 * fine) / 2, color=VERDE, label="|1 − 2p| / 2")
     coherence.plot(p, [exact[x]["coherencia"] for x in p], "o", color=VERDE, label="simulador")
@@ -852,7 +854,7 @@ def _histogram(ax, estimates, fidelity, shots, step=1 / 128, limits=(.66, .94)):
     ax.hist(estimates, bins=edges, color=tint(NARANJA, .25), edgecolor="white", linewidth=.4)
     sigma = np.sqrt(fidelity * (1 - fidelity) / shots)
     grid = np.linspace(*limits, 400)
-    # La campana se escala al número de réplicas y al ancho de las barras para poder superponerla.
+    # La campana se escala al número de estimaciones y al ancho de las barras para poder superponerla.
     bell = len(estimates) * step * np.exp(-(grid - fidelity) ** 2 / (2 * sigma ** 2)) / (sigma * np.sqrt(2 * np.pi))
     ax.plot(grid, bell, color=AZUL, lw=1.8)
     ax.axvspan(fidelity - sigma, fidelity + sigma, color=AZUL, alpha=.1, lw=0)
@@ -862,14 +864,14 @@ def _histogram(ax, estimates, fidelity, shots, step=1 / 128, limits=(.66, .94)):
 
 
 def sampling_view(replicas, fidelity, calibration):
-    """Figura de calibración: histogramas de las réplicas y ley de escala de su dispersión.
+    """Figura de calibración: histogramas de las estimaciones y ley de escala de su dispersión.
 
-    replicas     {shots: estimaciones de fidelidad, una por réplica}.
-    fidelity     fidelidad física común a todas las réplicas.
+    replicas     {shots: estimaciones de fidelidad, una por experimento}.
+    fidelity     fidelidad física común a todas las estimaciones.
     calibration  filas de fidelity_sampling_check (shots, media, sd_empirica, sd_teorica).
 
     Paneles a–c: histograma (naranja) y campana normal con la anchura de la Ec. (19) (azul); la
-    franja azul marca ±1 desviación teórica. Panel d: desviación empírica frente a la teórica.
+    franja azul marca ±1 desviación estándar teórica. Panel d: desviación estándar empírica y teórica.
     """
     budgets = list(replicas)
     fig = plt.figure(figsize=(10, 3.7), layout="constrained")
@@ -882,24 +884,25 @@ def sampling_view(replicas, fidelity, calibration):
         ax.set(xlabel="Fidelidad estimada", xticks=[.7, .8, .9])
         ax.tick_params(labelleft=k == 0)
         if k == 0:
-            ax.set_ylabel(f"Réplicas (de {len(replicas[shots])})")
+            ax.set_ylabel(f"Estimaciones (de {len(replicas[shots])})")
         ax.text(.97, .95, f"σ teórica {sigma:.4f}\nσ empírica {row['sd_empirica']:.4f}", transform=ax.transAxes,
                 ha="right", va="top", fontsize=8.3, color=TINTA, linespacing=1.4,
                 bbox=dict(facecolor="white", alpha=.94, edgecolor="none", pad=2))
-        panel(ax, "abc"[k], f"{shots} shots")
+        panel(ax, "abc"[k], f"{shots} mediciones")
     first.set_ylim(0, 172)
-    # d) Ley de escala: la dispersión cae como la raíz inversa del número de shots.
+    # d) Ley de escala: la dispersión cae como la raíz inversa del número de mediciones.
     law = fig.add_subplot(grid[-1])
     fine = np.geomspace(budgets[0] * .7, budgets[-1] * 1.4, 50)
     law.plot(fine, np.sqrt(fidelity * (1 - fidelity) / fine), color=AZUL, label="teoría: √[F(1 − F)/S]")
-    law.plot(budgets, [row["sd_empirica"] for row in calibration], "o", ms=7.5, color=NARANJA, label="400 réplicas")
-    law.set(xscale="log", yscale="log", xlabel="Shots S por estimación", ylabel="Desviación estándar de la estimación")
+    law.plot(budgets, [row["sd_empirica"] for row in calibration], "o", ms=7.5, color=NARANJA,
+             label=f"{len(replicas[budgets[0]])} estimaciones")
+    law.set(xscale="log", yscale="log", xlabel="Mediciones S por estimación", ylabel="Desviación estándar de la estimación")
     law.set_xticks(budgets, [str(b) for b in budgets])
     law.minorticks_off()
     law.set_yticks([.01, .02, .04], ["0.01", "0.02", "0.04"])
     law.legend(loc="lower left", fontsize=8.5)
     law.grid(True, which="major", color=REJILLA, linewidth=.8)
-    panel(law, "d", "Cuadruplicar S reduce σ a la mitad")
+    panel(law, "d", "De S a 4S, de σ a σ/2")
     return fig
 
 
@@ -910,16 +913,16 @@ def sampling_axes(figsize=(9, 3.6)):
 
 
 def sampling_frame(axes, k, budgets, estimates, fidelity):
-    """Dibujar un fotograma del histograma que se estrecha al aumentar los shots.
+    """Dibujar un fotograma del histograma que se estrecha al aumentar el número de mediciones.
 
     axes       ejes creados con sampling_axes.
     k          índice del presupuesto que se muestra.
-    budgets    presupuestos de shots recorridos (múltiplos de 128, para alinear el histograma).
-    estimates  lista con las estimaciones de cada presupuesto (una por réplica).
+    budgets    presupuestos de mediciones recorridos (múltiplos de 128, para alinear el histograma).
+    estimates  lista con las estimaciones de cada presupuesto (una por experimento).
     fidelity   fidelidad física, igual en todos los fotogramas.
 
-    Panel a: histograma de las réplicas con la campana normal teórica. Panel b: «embudo» con
-    todas las réplicas de los presupuestos ya recorridos y las curvas F ± σ y F ± 2σ.
+    Panel a: histograma de las estimaciones con la campana normal teórica. Panel b: «embudo» con
+    todas las estimaciones de los presupuestos ya recorridos y las curvas F ± σ y F ± 2σ.
     """
     histogram, funnel = axes
     histogram.clear()
@@ -927,10 +930,10 @@ def sampling_frame(axes, k, budgets, estimates, fidelity):
     shots = budgets[k]
     sigma = _histogram(histogram, estimates[k], fidelity, shots)
     histogram.set(ylim=(0, 172), xticks=[.7, .8, .9], xlabel="Fidelidad estimada",
-                  ylabel=f"Réplicas (de {len(estimates[k])})")
+                  ylabel=f"Estimaciones (de {len(estimates[k])})")
     histogram.text(.97, .95, f"σ teórica {sigma:.4f}\nσ empírica {np.std(estimates[k], ddof=1):.4f}",
                    transform=histogram.transAxes, ha="right", va="top", fontsize=8.5, color=TINTA, linespacing=1.4)
-    panel(histogram, "a", f"S = {shots} shots")
+    panel(histogram, "a", f"S = {shots} mediciones")
     # b) Embudo: cada punto es un experimento completo; las curvas son F ± σ(S) y F ± 2σ(S).
     fine = np.linspace(budgets[0] * .6, budgets[-1] * 1.05, 200)
     spread = np.sqrt(fidelity * (1 - fidelity) / fine)
@@ -941,7 +944,7 @@ def sampling_frame(axes, k, budgets, estimates, fidelity):
         # El presupuesto actual se resalta; los anteriores quedan atenuados.
         funnel.plot(np.full(len(estimates[j]), budgets[j]), estimates[j], "o", ms=2.2, alpha=.5, lw=0,
                     color=NARANJA if j == k else tint(NARANJA, .55))
-    funnel.set(xlim=(0, budgets[-1] * 1.05), ylim=(.66, .94), yticks=[.7, .8, .9], xlabel="Shots S por estimación",
+    funnel.set(xlim=(0, budgets[-1] * 1.05), ylim=(.66, .94), yticks=[.7, .8, .9], xlabel="Mediciones S por estimación",
                ylabel="Fidelidad estimada")
     funnel.set_xticks(range(0, budgets[-1] + 1, 512))
     funnel.text(.97, .06, "franjas: F ± σ y F ± 2σ", transform=funnel.transAxes, ha="right", fontsize=8.5, color=AZUL)
@@ -950,17 +953,17 @@ def sampling_frame(axes, k, budgets, estimates, fidelity):
 
 
 def closing_view(study, theory, p_values, chsh_fixed, chsh_best, threshold):
-    """Figura de cierre: lo que arreglan los shots y lo que no.
+    """Figura de cierre sobre el error de muestreo y la pérdida de coherencia.
 
-    study       {rótulo de la serie: (shots, media del RMSE, desviación entre semillas)}.
+    study       {rótulo de la serie: (shots, media del RMSE, desviación estándar muestral entre semillas)}.
     theory      {rótulo de la serie: (shots en rejilla fina, √[F(1 − F)/N])}.
     p_values    probabilidades de error de fase del panel b.
     chsh_fixed  S de CHSH con los ajustes fijos de la Ec. (10), simulado para cada p.
     chsh_best   S máximo al reoptimizar el ángulo de Bob para cada p.
     threshold   valor de p en el que los ajustes fijos alcanzan la cota local (Ec. 19b).
 
-    Panel a: RMSE de la fidelidad estimada frente a los shots, media entre semillas con barras
-    de ±1 desviación entre semillas (naranja) y ley binomial (azul). Panel b: S frente a p.
+    Panel a: RMSE de la fidelidad estimada frente al número de mediciones, media entre semillas con barras
+    de ±1 desviación estándar muestral entre semillas (naranja) y ley binomial (azul). Panel b: S frente a p.
     """
     fig, (rmse, chsh) = plt.subplots(1, 2, figsize=(10, 3.9), layout="constrained")
     for (label, (shots, mean, spread)), marker in zip(study.items(), "o^s"):
@@ -979,8 +982,8 @@ def closing_view(study, theory, p_values, chsh_fixed, chsh_best, threshold):
     rmse.set_yticks([.005, .01, .02, .05, .1], ["0.005", "0.01", "0.02", "0.05", "0.1"])
     rmse.legend(loc="lower left", fontsize=8.5)
     rmse.grid(True, which="major", color=REJILLA, linewidth=.8)
-    panel(rmse, "a", "Más shots reducen el error de muestreo…")
-    # b) El canal no depende de los shots: S cae con p aunque se mida sin error estadístico.
+    panel(rmse, "a", "Más mediciones reducen el error de muestreo")
+    # b) El canal no depende del muestreo: S cae con p aunque se mida sin error estadístico.
     chsh.plot(p_values, chsh_fixed, color=AZUL, label="ajustes fijos de la Ec. (10)")
     chsh.plot(p_values, chsh_best, color=VERDE, ls=(0, (4, 2)), label="ángulo de Bob reoptimizado")
     chsh.axhline(2, ls="--", lw=1.2, color=PIZARRA)
@@ -992,5 +995,5 @@ def closing_view(study, theory, p_values, chsh_fixed, chsh_best, threshold):
     chsh.xaxis.label.set_color(MORADO)
     chsh.legend(loc="lower left", fontsize=8.5)
     soft_grid(chsh)
-    panel(chsh, "b", "…pero no devuelven la coherencia perdida")
+    panel(chsh, "b", "La pérdida de coherencia reduce S")
     return fig

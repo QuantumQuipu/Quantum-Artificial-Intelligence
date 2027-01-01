@@ -1,0 +1,4 @@
+modelo,accuracy_media,accuracy_sd,f1_media
+Logística de observables,1.0,0.0,1.0
+QCNN,1.0,0.0,1.0
+PQC plano,1.0,0.0,1.0

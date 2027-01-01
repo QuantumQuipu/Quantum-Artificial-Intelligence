@@ -2,7 +2,7 @@
 
 Cada función recibe números ya calculados en el notebook y solo dibuja. El color sigue el
 código del laboratorio: azul para índices de salida y probabilidades exactas, naranja para
-frecuencias obtenidas con shots, verde para fases y morado para los parámetros del problema
+frecuencias de mediciones repetidas, verde para fases y morado para los parámetros del problema
 (el índice de entrada, el período y el número de bits).
 
 Las funciones que terminan en ``_sweep`` o ``_slide`` preparan una animación: devuelven la
@@ -390,11 +390,11 @@ def period_sweep(combs):
         ax_out.xaxis.label.set_color(AZUL)
         soft_grid(ax_out)
         verdict = (f"r divide a {size}: {period} picos exactos de probabilidad 1/{period}" if exact
-                   else f"r no divide a {size}: hay máximos entre dos enteros")
+                   else f"r no divide a {size}: algunas líneas verdes caen entre índices")
         ax_out.text(.985, .93, verdict, transform=ax_out.transAxes, ha="right", va="top", fontsize=10,
                     color=AZUL if exact else NARANJA,
                     bbox=dict(boxstyle="round,pad=.35", facecolor="white", edgecolor=REJILLA))
-        panel(ax_out, "b", f"Salida: picos cada N/r = {size}/{period} = {size / period:.2f} posiciones")
+        panel(ax_out, "b", f"Salida · separación ideal N/r = {size}/{period} = {size / period:.2f} posiciones")
         fig.suptitle(f"Período r = {period} posiciones", x=.02, ha="left", fontsize=12)
 
     return fig, update, list(range(len(combs)))
@@ -482,7 +482,7 @@ def grid_slide(phases, distributions, peak, mean_error, bits, mark=None):
                         textcoords="offset points", ha="right", fontsize=8.5, color=VERDE)
     ax_peak.set(ylim=(0, 1.08), ylabel="P(moda)")
     reference_line(ax_peak, 4 / np.pi ** 2, "4/π² ≈ 0.41")
-    ax_error.set(ylim=(0, 1.25 * max(mean_error)), ylabel="Error medio", xlabel="Fase verdadera φ")
+    ax_error.set(ylim=(0, 1.25 * max(mean_error)), ylabel="Error medio (vueltas)", xlabel="Fase verdadera φ (vueltas)")
     ax_error.xaxis.label.set_color(VERDE)
     trace_peak, = ax_peak.plot([], [], color=AZUL)
     trace_error, = ax_error.plot([], [], color=AZUL)
@@ -536,23 +536,26 @@ def error_panels(rows, main=.30, titles=("Error de la moda", "Altura del pico", 
     fig, axes = plt.subplots(1, 3, figsize=(11.5, 3.6), layout="constrained")
     bits = sorted({row["bits"] for row in rows})
     fine = np.linspace(min(bits), max(bits), 100)
-    specs = [("error_modal", "Error circular (vueltas)", "{:.4f}"), ("p_max", "P(moda)", "{:.2f}"),
+    specs = [("error_modal", "Error circular (vueltas)", "{:.4f}"), ("p_max", "P(moda)", "{:.4f}"),
              ("error_medio", "Error circular (vueltas)", "{:.4f}")]
     for ax, letter, title, (key, ylabel, fmt) in zip(axes, "abc", titles, specs):
         for phase in sorted({row["fase"] for row in rows}, reverse=True):
             group = sorted((row for row in rows if row["fase"] == phase), key=lambda row: row["bits"])
             is_main = np.isclose(phase, main)
+            # Las resoluciones son discretas y puede haber tamaños de registro omitidos.
             ax.plot([row["bits"] for row in group], [row[key] for row in group],
-                    "o-" if is_main else "s--", color=AZUL if is_main else PIZARRA,
+                    marker="o" if is_main else "s", linestyle="none", color=AZUL if is_main else PIZARRA,
                     label=f"φ = {phase_label(phase)}", zorder=3 if is_main else 2)
             if is_main:
                 # Cada punto de la fase principal lleva su valor para leerlo sin ir a la tabla.
-                # El último rótulo se escribe a la derecha para no pisar la línea ni la cota.
+                # El último rótulo se escribe a la derecha para dejar visible la cota.
                 for row in group:
                     last = row is group[-1]
-                    ax.annotate(fmt.format(row[key]), (row["bits"], row[key]), xytext=(8, 4) if last else (0, 8),
+                    offset = (0, -15) if key == "error_modal" and row[key] > 0 else (0, 8)
+                    ax.annotate(fmt.format(row[key]), (row["bits"], row[key]), xytext=(8, 4) if last else offset,
                                 textcoords="offset points", ha="left" if last else "center", fontsize=8.8, color=AZUL)
-        ax.set(xticks=bits, xlim=(min(bits) - .5, max(bits) + 1), xlabel="Bits de fase m", ylabel=ylabel)
+        ax.set(xticks=range(min(bits), max(bits) + 1), xlim=(min(bits) - .5, max(bits) + 1),
+               xlabel="Bits de fase m", ylabel=ylabel)
         ax.xaxis.label.set_color(MORADO)
         soft_grid(ax)
         panel(ax, letter, title)
@@ -613,7 +616,7 @@ def resolution_sweep(phase, exact, frequencies, metrics):
         ax_error.errorbar(steps[:index + 1], metrics["media"][:index + 1], yerr=metrics["sd"][:index + 1], fmt="s",
                           ms=4.5, color=NARANJA, capsize=3, label="Media ± 1 DE", zorder=4)
         ax_error.set(yscale="log", ylim=(.002, .3), xlim=(bits[0] - .4, bits[-1] + .4), xticks=bits,
-                     ylabel="Error medio")
+                     ylabel="Error medio (vueltas)")
         ax_error.legend(loc="lower left", fontsize=8, ncols=1, handlelength=1.6)
         soft_grid(ax_error)
         panel(ax_error, "b", f"Error medio: {metrics['exacto'][index]:.4f}")

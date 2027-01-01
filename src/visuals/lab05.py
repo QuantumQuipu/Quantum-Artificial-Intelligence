@@ -2,7 +2,7 @@
 
 Cada función recibe resultados ya calculados en el notebook y solo se ocupa de dibujarlos.
 El color sigue el código del laboratorio: azul para expectativas, valores exactos y la clase 0;
-naranja para etiquetas, predicciones, estimaciones con shots y la clase 1; verde para gradientes;
+naranja para etiquetas, predicciones, estimaciones por muestreo y la clase 1; verde para gradientes;
 morado para parámetros entrenables y para la familia de circuitos que los contiene.
 
 Las funciones terminadas en ``_figure`` devuelven una figura estática. Las terminadas en
@@ -11,7 +11,7 @@ Las funciones terminadas en ``_figure`` devuelven una figura estática. Las term
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.cm import ScalarMappable
-from matplotlib.colors import BoundaryNorm, ListedColormap
+from matplotlib.colors import BoundaryNorm
 from matplotlib.lines import Line2D
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
@@ -298,12 +298,12 @@ def shift_animation(thetas, span, curve, center, minus, plus, finite, step):
 
 
 def shots_figure(samples, budgets, theta):
-    """Réplicas del gradiente con shots finitos frente a la desviación que predice la Ec. (5).
+    """Réplicas del gradiente con muestreo finito frente a la desviación que predice la Ec. (5).
 
-    samples es una lista con las réplicas de cada presupuesto de ``budgets`` (shots por evaluación
+    samples es una lista con las réplicas de cada presupuesto de ``budgets`` (mediciones por evaluación
     desplazada) y theta, el ángulo en que se deriva f(θ) = cos θ.
     Panel a: cada réplica (naranja), su media y la franja exacta ± desviación teórica (azul).
-    Panel b: desviación muestral frente a la ley 1/√S en ejes logarítmicos.
+    Panel b: desviación estándar muestral frente a la ley 1/√S en ejes logarítmicos.
     """
     exact = -np.sin(theta)
     f_plus, f_minus = np.cos(theta + np.pi / 2), np.cos(theta - np.pi / 2)
@@ -318,29 +318,29 @@ def shots_figure(samples, budgets, theta):
                          zorder=3, label="Réplica (32 por presupuesto)" if k == 0 else None)
         ax_draws.plot([k - .32, k + .32], [np.mean(draws)] * 2, color=TINTA, lw=1.6, zorder=4,
                       label="Media de las réplicas" if k == 0 else None)
-        ax_draws.text(k, exact + deviation(budgets[0]) * 3.7, f"sd = {np.std(draws, ddof=1):.4f}\nteoría {deviation(shots):.4f}",
+        ax_draws.text(k, exact + deviation(budgets[0]) * 3.7, f"DE = {np.std(draws, ddof=1):.4f}\nteoría {deviation(shots):.4f}",
                       ha="center", va="top", fontsize=8.6, color=PIZARRA)
     ax_draws.axhline(exact, color=AZUL, lw=1.4, zorder=2, label=f"Derivada exacta −sen θ = {signed(exact, 4)}")
     ax_draws.set(xticks=range(len(budgets)), xticklabels=budgets, xlim=(-.6, len(budgets) - .4),
                  ylim=(exact - deviation(budgets[0]) * 3.6, exact + deviation(budgets[0]) * 4),
-                 xlabel="Shots por evaluación desplazada · S", ylabel="Gradiente estimado ĝ")
+                 xlabel="Mediciones por desplazamiento · S", ylabel="Gradiente estimado ĝ")
     ax_draws.legend(loc="lower right", fontsize=8.6)
     soft_grid(ax_draws)
-    panel(ax_draws, "a", "Más shots, menos dispersión")
+    panel(ax_draws, "a", "Más mediciones, menor dispersión")
     # Panel b: en ejes logarítmicos, 1/√S es una recta de pendiente −1/2.
     span = np.geomspace(budgets[0] / 2, budgets[-1] * 2, 50)
     measured = np.array([np.std(draws, ddof=1) for draws in samples])
-    # La desviación muestral de n réplicas tiene un error relativo cercano a 1/√(2(n − 1)).
+    # La desviación estándar muestral de n réplicas tiene un error relativo cercano a 1/√(2(n − 1)).
     uncertainty = measured / np.sqrt(2 * (len(samples[0]) - 1))
     ax_law.loglog(span, deviation(span), color=AZUL, label="Ec. (5b): |cos θ| / √(2S)")
     ax_law.errorbar(budgets, measured, yerr=uncertainty, fmt="o", color=NARANJA, capsize=3, zorder=3,
-                    label="Desviación de 32 réplicas ± su error")
+                    label="DE de 32 réplicas ± error estándar")
     ax_law.annotate("", (budgets[-1], deviation(budgets[-1]) * 1.9), (budgets[0], deviation(budgets[0]) * 1.9),
                     arrowprops=dict(arrowstyle="-|>", color=PIZARRA, lw=1.1))
     ax_law.text(np.sqrt(budgets[0] * budgets[-1]), deviation(np.sqrt(budgets[0] * budgets[-1])) * 4.3,
-                f"{budgets[-1] // budgets[0]} veces más shots\n→ desviación ÷ {np.sqrt(budgets[-1] / budgets[0]):.0f}",
+                f"{budgets[-1] // budgets[0]} veces más mediciones\n→ DE ÷ {np.sqrt(budgets[-1] / budgets[0]):.0f}",
                 ha="center", va="bottom", fontsize=8.8, color=PIZARRA)
-    ax_law.set(xlabel="Shots por evaluación desplazada · S", ylabel="Desviación estándar de ĝ",
+    ax_law.set(xlabel="Mediciones por desplazamiento · S", ylabel="Desviación estándar de ĝ",
                xticks=budgets, xticklabels=budgets, ylim=(deviation(span[-1]) * .7, deviation(span[0]) * 3.4))
     ax_law.minorticks_off()
     ax_law.legend(loc="lower left", fontsize=8.6)
@@ -354,8 +354,8 @@ def finite_difference_figure(steps, errors, shift_error, theta, noisy_steps, noi
 
     steps y errors: barrido exacto del paso h y error absoluto de la Ec. (4); shift_error, el error de
     la Ec. (3) en el mismo simulador. noisy_steps, noisy_finite y noisy_shift: raíz del error cuadrático medio
-    con ``shots`` shots por evaluación al dividir la diferencia por 2h (Ec. 4) o por 2 sen h (Ec. 7b).
-    Panel a: truncamiento (h²) y cancelación (1/h) sin ruido. Panel b: el ruido de shots.
+    con ``shots`` mediciones por evaluación al dividir la diferencia por 2h (Ec. 4) o por 2 sen h (Ec. 7b).
+    Panel a: truncamiento (h²) y cancelación (1/h) con expectativas exactas. Panel b: dispersión muestral por muestreo finito.
     """
     eps = np.finfo(float).eps
     value, slope, third = np.cos(theta), -np.sin(theta), np.sin(theta)
@@ -376,8 +376,8 @@ def finite_difference_figure(steps, errors, shift_error, theta, noisy_steps, noi
                  ylim=(1e-17, 3e1), xlim=(steps.min() / 2, steps.max() * 2))
     ax_exact.legend(loc="upper left", fontsize=8.3)
     soft_grid(ax_exact, "both")
-    panel(ax_exact, "a", "Sin ruido: dos errores opuestos")
-    # Panel b: con shots, el ruido de la diferencia se divide por 2h (Ec. 4) o por 2 sen h (Ec. 7b).
+    panel(ax_exact, "a", "Expectativas exactas: dos errores opuestos")
+    # Panel b: con muestreo, la dispersión de la diferencia se divide por 2h (Ec. 4) o por 2 sen h (Ec. 7b).
     span = np.geomspace(noisy_steps.min(), noisy_steps.max(), 200)
     spread = np.sqrt((2 - np.cos(theta + span)**2 - np.cos(theta - span)**2) / shots)
     bias = np.abs(slope) * (1 - np.sin(span) / span)
@@ -397,7 +397,7 @@ def finite_difference_figure(steps, errors, shift_error, theta, noisy_steps, noi
                  xlim=(noisy_steps.min() / 1.4, 2.2))
     ax_noisy.legend(loc="upper right", fontsize=8.3)
     soft_grid(ax_noisy, "both")
-    panel(ax_noisy, "b", "Con shots: el ruido se divide por h")
+    panel(ax_noisy, "b", "El muestreo limita los pasos pequeños")
     return fig
 
 
@@ -476,7 +476,7 @@ def decision_panels(gx, gy, scores, titles, points, labels, mark=None, name="Eje
 
 
 def training_figure(history, mlp_history, best_epoch, mlp_epoch):
-    """Curvas de entrenamiento de la QNN y del MLP, selección del checkpoint y gradiente cuántico.
+    """Curvas de entrenamiento de la QNN y del MLP, selección de pesos y gradiente cuántico.
 
     history y mlp_history son las listas que devuelve ``fit_classifier``; best_epoch y mlp_epoch,
     las épocas elegidas por mínima pérdida de validación.
@@ -525,7 +525,7 @@ def training_figure(history, mlp_history, best_epoch, mlp_epoch):
 
 
 def training_animation(gx, gy, snapshots, history, points, labels, mark=None, name="Ejemplo"):
-    """Frontera de decisión época a época, junto con las curvas que deciden el checkpoint.
+    """Frontera de decisión época a época, junto con las curvas que permiten elegir la época.
 
     snapshots es el diccionario {época: logits sobre la malla} de ``fit_classifier`` y history, su
     historial. Panel a: mapa de decisión de la época. Panel b: pérdidas hasta esa época; la estrella
@@ -542,7 +542,7 @@ def training_animation(gx, gy, snapshots, history, points, labels, mark=None, na
     def update(k):
         """Redibujar los tres paneles para la época k + 1."""
         epoch = int(epochs[k])
-        # El checkpoint vigente es la época con menor pérdida de validación hasta este instante.
+        # Se conservan los pesos de la época con menor pérdida de validación hasta este instante.
         kept = int(np.argmin(series["loss_val"][:k + 1]))
         _reset_frame(ax_map)
         decision_map(ax_map, gx, gy, snapshots[epoch], points, labels, size=15)
@@ -550,7 +550,7 @@ def training_animation(gx, gy, snapshots, history, points, labels, mark=None, na
             ring(ax_map, mark, name, offset=(9, -17))
         panel(ax_map, "a", f"Época {epoch:2d} de {len(epochs)} · frontera u = 0")
         for ax, keys, letter, title, limits, ylabel in (
-                (ax_loss, ("loss_train", "loss_val"), "b", f"Pérdida · checkpoint: época {kept + 1}", (0, .78), "Entropía cruzada"),
+                (ax_loss, ("loss_train", "loss_val"), "b", f"Pérdida · época elegida {kept + 1}", (0, .78), "Entropía cruzada"),
                 (ax_acc, ("accuracy_train", "accuracy_val"), "c",
                  f"Exactitud · validación {round(40 * series['accuracy_val'][k])}/40", (.6, 1.03), "Exactitud")):
             _reset_frame(ax)
@@ -638,7 +638,7 @@ def planes_animation(gx, gy, snapshots, reads, weights, biases, points, labels, 
         _reset_frame(ax_in)
         decision_map(ax_in, gx, gy, snapshots[epoch], points, labels, size=15)
         ax_in.set_box_aspect(1)
-        panel(ax_in, "a", f"Época {epoch:2d} · entrada · pérdida val. {history[k]['loss_val']:.3f}")
+        panel(ax_in, "a", f"Época {epoch:2d} · pérdida de validación {history[k]['loss_val']:.3f}")
         _reset_frame(ax_out)
         reads_plane(ax_out, reads[k], labels, weights[k], biases[k], size=15)
         panel(ax_out, "b", f"Espacio de lecturas · ‖w‖ = {np.linalg.norm(weights[k]):4.2f}")
@@ -789,7 +789,7 @@ def depth_figure(rows):
             (axes[0], "accuracy_val", 40, "a", "Tres capas aciertan más en validación", "Aciertos en validación (de 40)"),
             (axes[1], "loss_val", 1, "b", "La pérdida ordena mejor que los aciertos", "Pérdida de validación")):
         values = np.array([[float(lookup[seed, depth, cnot][key]) * scale for depth, cnot in settings] for seed in seeds])
-        # Una línea gris por semilla: mismos datos, misma partición y misma inicialización.
+        # Una línea gris por semilla: mismos datos, misma partición e inicialización común a igual profundidad.
         for series in values:
             ax.plot(range(len(settings)), series, color=tint(PIZARRA, .55), lw=1, zorder=1)
         for k, (depth, cnot) in enumerate(settings):
@@ -811,9 +811,9 @@ def depth_figure(rows):
 
 
 def study_figure(runs, frames):
-    """Estudio guardado con cinco semillas: efecto de la CNOT en test según la profundidad.
+    """Estudio guardado con cinco semillas: efecto de la CNOT en prueba según la profundidad.
 
-    runs son las filas de ``runs.csv`` (seed, x = capas, series, value = exactitud en test, epoch) y
+    runs son las filas de ``runs.csv`` (seed, x = capas, series, value = exactitud en prueba, epoch) y
     frames, el contenido de ``frames.json`` (puntos de entrenamiento de la semilla 42 y la frontera
     de cada serie en cada época).
     Panel a: diferencia emparejada por semilla (con − sin CNOT), su media y el intervalo t al 95 %.
@@ -838,12 +838,12 @@ def study_figure(runs, frames):
         ax_gap.annotate(f"media {signed(gaps.mean(), 1, plus=True)}", (depth + .16, gaps.mean() + half), xytext=(0, 5),
                         textcoords="offset points", ha="center", fontsize=8.8, color=TINTA)
     ax_gap.set(xticks=depths, xticklabels=[f"{d} capa{'s' if d > 1 else ''}" for d in depths], xlim=(depths[0] - .5, depths[-1] + .6),
-               ylabel="Exactitud en test · con − sin CNOT (puntos)")
+               ylabel="Exactitud en prueba · con − sin CNOT (pp)")
     handles = [Line2D([], [], ls="", marker="o", color=MORADO, markersize=6.5, label="Una semilla (misma partición e inicio)"),
-               Line2D([], [], ls="", marker="D", color=TINTA, markersize=6, label="Media ± intervalo t al 95 %")]
+               Line2D([], [], ls="", marker="D", color=TINTA, markersize=6, label="Media e intervalo t del 95 %")]
     ax_gap.legend(handles=handles, loc="upper left", fontsize=8.4)
     soft_grid(ax_gap)
-    panel(ax_gap, "a", "La diferencia media cambia de signo")
+    panel(ax_gap, "a", "30 épocas · cambio de signo con tres capas")
     # Panel b: media y desviación de cada familia; la MLP sirve de referencia clásica.
     styles = {"Con CNOT": dict(color=MORADO, marker="o"), "Sin CNOT": dict(color=MORADO, marker="o", mfc="white", ls="--"),
               "MLP": dict(color=PIZARRA, marker="s", ls=":")}
@@ -852,7 +852,7 @@ def study_figure(runs, frames):
         ax_mean.errorbar(np.array(depths) + shift, scores.mean(axis=1), yerr=scores.std(axis=1, ddof=1), capsize=3,
                          lw=1.5, label=name, **style)
     ax_mean.set(xticks=depths, xticklabels=[f"{d} capa{'s' if d > 1 else ''}" for d in depths], xlim=(depths[0] - .4, depths[-1] + .4),
-                ylabel="Exactitud en test · media ± sd de 5 semillas", ylim=(.68, 1.04))
+                ylabel="Prueba · media ± DE de 5 semillas", ylim=(.68, 1.04))
     ax_mean.legend(loc="lower right", fontsize=8.6)
     soft_grid(ax_mean)
     panel(ax_mean, "b", "Las tres familias se solapan")
@@ -883,10 +883,10 @@ def wilson(hits, total, z=1.96):
 
 
 def reference_figure(rows, seed=42, total=40):
-    """Exactitud en test de las tres referencias: variación entre semillas e incertidumbre binomial.
+    """Exactitud en prueba de las tres referencias: variación entre semillas e incertidumbre binomial.
 
     rows son las filas de ``benchmark.csv`` (modelo, accuracy, seed). Panel a: cada semilla (misma
-    partición para los tres modelos), media y desviación muestral. Panel b: para una semilla, los
+    partición para los tres modelos), media y desviación estándar muestral. Panel b: para una semilla, los
     aciertos de 40 y su intervalo de Wilson al 95 %.
     """
     names = list(dict.fromkeys(row["modelo"] for row in rows))
@@ -902,13 +902,14 @@ def reference_figure(rows, seed=42, total=40):
         values = np.array([score[name, current] for current in seeds])
         ax_seed.errorbar([k + .3], [values.mean()], yerr=[values.std(ddof=1)], fmt="o", color=tones.get(name, TINTA),
                          capsize=4, ms=8, zorder=3)
-        ax_seed.annotate(f"{100 * values.mean():.1f}\n± {100 * values.std(ddof=1):.1f}", (k + .3, values.mean()),
-                         xytext=(8, 0), textcoords="offset points", ha="left", va="center", fontsize=8.8, color=TINTA)
+        ax_seed.annotate(f"{100 * values.mean():.1f} %\n± {100 * values.std(ddof=1):.1f} pp", (k + .3, values.mean()),
+                         xytext=(8, 0), textcoords="offset points", ha="left", va="center", fontsize=8.8,
+                         color=TINTA, bbox=dict(facecolor="white", edgecolor="none", alpha=.85, pad=1))
     ax_seed.set(xticks=range(len(names)), xticklabels=names, xlim=(-.4, len(names) - .1), ylim=(.74, 1.02),
-                ylabel="Exactitud en test")
+                ylabel="Exactitud en prueba")
     ax_seed.legend(loc="lower left", fontsize=8.4, ncols=3, columnspacing=1, handletextpad=.3)
     soft_grid(ax_seed)
-    panel(ax_seed, "a", "Tres semillas: media ± desviación")
+    panel(ax_seed, "a", "Tres semillas · media ± DE")
     # Panel b: con 40 casos, el intervalo binomial abarca varios aciertos de diferencia.
     for k, name in enumerate(names):
         hits = round(score[name, seed] * total)
@@ -917,7 +918,7 @@ def reference_figure(rows, seed=42, total=40):
         ax_one.scatter([hits / total], [k], s=70, color=tones.get(name, TINTA), edgecolors="white", zorder=3)
         ax_one.text(high + .008, k, f"{hits}/{total} · [{low:.2f}, {high:.2f}]", va="center", fontsize=8.8, color=TINTA)
     ax_one.set(yticks=range(len(names)), yticklabels=names, ylim=(len(names) - .5, -.5), xlim=(.72, 1.14),
-               xticks=[.75, .8, .85, .9, .95, 1], xlabel=f"Exactitud en test · semilla {seed} · intervalo de Wilson al 95 %")
+               xticks=[.75, .8, .85, .9, .95, 1], xlabel=f"Prueba · semilla {seed} · IC de Wilson del 95 %")
     soft_grid(ax_one, "x")
     panel(ax_one, "b", "Intervalos amplios con 40 casos")
     return fig
@@ -926,9 +927,9 @@ def reference_figure(rows, seed=42, total=40):
 def confusion_figure(gx, gy, scores, names, points, labels, predictions):
     """Evaluación final de una semilla: dónde falla cada modelo y su matriz de confusión.
 
-    scores: logits de cada modelo sobre la malla; points y labels: el conjunto de test, que aquí se
+    scores: logits de cada modelo sobre la malla; points y labels: el conjunto de prueba, que aquí se
     dibuja por primera vez; predictions: la clase predicha por cada modelo para esos puntos.
-    Fila superior: mapa de decisión con los puntos de test; un anillo rodea cada error.
+    Fila superior: mapa de decisión con los puntos de prueba; un anillo rodea cada error.
     Fila inferior: matriz de confusión (filas: clase real; columnas: clase predicha).
     """
     count = len(names)
@@ -946,14 +947,14 @@ def confusion_figure(gx, gy, scores, names, points, labels, predictions):
         if k:
             ax.set_ylabel("")
         panel(ax, "abc"[k], f"{name} · {int((~wrong).sum())} de {len(labels)} aciertos")
-        # Fila inferior: TN y TP en la diagonal; FP arriba a la derecha y FN abajo a la izquierda.
+        # Fila inferior: VN y VP en la diagonal; FP arriba a la derecha y FN abajo a la izquierda.
         ax = fig.add_subplot(grid[1, k])
         matrix = np.array([[np.sum((labels == real) & (predicted == guess)) for guess in (0, 1)] for real in (0, 1)])
         ax.imshow(matrix, cmap=CMAP_AZUL, vmin=0, vmax=len(labels) / 2)
         for (i, j), entry in np.ndenumerate(matrix):
             ax.text(j, i - .08, str(entry), ha="center", va="center", fontsize=15, fontweight="bold",
                     color="white" if entry > .3 * len(labels) else TINTA)
-            ax.text(j, i + .27, (("TN", "FP"), ("FN", "TP"))[i][j], ha="center", va="center", fontsize=8.5,
+            ax.text(j, i + .27, (("VN", "FP"), ("FN", "VP"))[i][j], ha="center", va="center", fontsize=8.5,
                     color="white" if entry > .3 * len(labels) else PIZARRA)
         ax.set(xticks=[0, 1], yticks=[0, 1], xticklabels=["Predicha 0", "Predicha 1"],
                yticklabels=["Real 0", "Real 1"] if k == 0 else [])
@@ -969,13 +970,13 @@ def digits_figure(gx, gy, score, linear_score, parts, components, variance, fail
     """Extensión a dígitos: lo que ve el circuito después del PCA.
 
     (gx, gy, score): malla del plano PCA y logits de la QNN; linear_score, los de la regresión
-    logística. parts: [(componentes, etiquetas)] de entrenamiento, validación y test.
+    logística. parts: [(componentes, etiquetas)] de entrenamiento, validación y prueba.
     components: las dos direcciones principales como imágenes 8 × 8; variance, su varianza explicada.
     failures: lista de (imagen 8 × 8, texto) con errores y aciertos cercanos al umbral.
     """
     fig = plt.figure(figsize=(11, 4.4), layout="constrained")
     grid = fig.add_gridspec(2, 4, width_ratios=[2.5, 1, 1, 1])
-    # Panel a: test sobre el mapa de decisión de la QNN; la línea discontinua es la regresión logística.
+    # Panel a: prueba sobre el mapa de decisión de la QNN; la línea discontinua es la regresión logística.
     ax = fig.add_subplot(grid[:, 0])
     bands = decision_map(ax, gx, gy, score, *parts[2], size=24)
     ax.contour(gx, gy, np.asarray(linear_score).reshape(gx.shape), levels=[0], colors=[TINTA], linewidths=1.3,
@@ -983,8 +984,8 @@ def digits_figure(gx, gy, score, linear_score, parts, components, variance, fail
     ax.set(xlabel="Componente principal 1 (estandarizada)", ylabel="Componente principal 2 (estandarizada)")
     handles = [Line2D([], [], color=TINTA, lw=1.7, label="Frontera de la QNN"),
                Line2D([], [], color=TINTA, lw=1.3, ls="--", label="Regresión logística"),
-               Line2D([], [], ls="", marker="o", color=AZUL, mec="white", label="Dígito 0 (test)"),
-               Line2D([], [], ls="", marker="^", color=NARANJA, mec="white", label="Dígito 1 (test)")]
+               Line2D([], [], ls="", marker="o", color=AZUL, mec="white", label="Dígito 0 (prueba)"),
+               Line2D([], [], ls="", marker="^", color=NARANJA, mec="white", label="Dígito 1 (prueba)")]
     ax.legend(handles=handles, loc="lower center", bbox_to_anchor=(.5, 1.0), fontsize=8.4, ncols=2)
     ax.set_title("a · El PCA ya separa los dos dígitos", loc="left", pad=36)
     probability_bar(fig, bands, [ax], location="bottom", shrink=.6, pad=.03, aspect=30)
@@ -1004,12 +1005,12 @@ def digits_figure(gx, gy, score, linear_score, parts, components, variance, fail
     ax.text(0, kept + (1 - kept) / 2, f"{100 * (1 - kept):.0f} %\nse descarta", ha="center", va="center", color=TINTA, fontsize=9)
     ax.set(xticks=[], yticks=[], ylim=(0, 1), xlim=(-.6, .6))
     panel(ax, "d", "Varianza")
-    # Fila inferior: ejemplos de test y, si los hay, los que la QNN clasifica mal.
+    # Fila inferior: ejemplos de prueba y, si los hay, los que la QNN clasifica mal.
     for k, (image, text) in enumerate(failures[:3]):
         ax = fig.add_subplot(grid[1, 1 + k])
         ax.imshow(image, cmap="Greys", vmin=0, vmax=16)
         ax.set(xticks=[], yticks=[])
         ax.set_xlabel(text, fontsize=8.6)
         if k == 0:
-            panel(ax, "e", "Test")
+            panel(ax, "e", "Prueba")
     return fig
