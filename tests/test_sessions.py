@@ -1,10 +1,12 @@
-"""Comprobar el selector de modo y la procedencia de las tablas sin ejecutar un notebook."""
+"""Comprobar las importaciones, el selector de modo y la procedencia de las tablas sin ejecutar un notebook."""
+import ast
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
+from src import kernels
 from src.common import write_table
 from src.run import NotebookSelectionError, set_mode
 from src.sessions import begin_lab, finish_lab
@@ -12,6 +14,20 @@ from src.studies import write_summary
 
 
 class Ejecucion(unittest.TestCase):
+    def test_importaciones_kernels_lab_06(self):
+        ruta = Path(__file__).resolve().parents[1] / "notebooks" / "06_quantum_kernels.ipynb"
+        notebook = json.loads(ruta.read_text(encoding="utf-8"))
+        nombres = set()
+        for celda in notebook["cells"]:
+            if celda["cell_type"] != "code":
+                continue
+            for nodo in ast.walk(ast.parse("".join(celda["source"]))):
+                if isinstance(nodo, ast.ImportFrom) and nodo.module == "src.kernels":
+                    nombres.update(nombre.name for nombre in nodo.names)
+        self.assertTrue(nombres, "El lab 06 no importa funciones de src.kernels")
+        faltantes = sorted(nombres.difference(vars(kernels)))
+        self.assertFalse(faltantes, f"El lab 06 importa nombres que faltan en src.kernels: {faltantes}")
+
     def test_selector(self):
         ejemplo = """texto = "MODO = 'full'"
 MODO  = 'full'  # selección de clase

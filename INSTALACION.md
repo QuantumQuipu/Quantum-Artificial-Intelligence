@@ -89,6 +89,7 @@ Guarda los cambios en JupyterLab con **Ctrl + S** o **⌘ + S**. Para detener el
 | `uv` indica que no hay un paquete compatible | Revisa la arquitectura y el sistema del paso 1. En un Mac con Apple Silicon usa una terminal nativa ARM64. |
 | `--locked` indica que el archivo de bloqueo necesita cambios | Recupera `pyproject.toml` y `uv.lock` de la misma versión del taller y repite el paso 3. |
 | Jupyter usa otro entorno o aparece `ModuleNotFoundError` | Sigue la comprobación del kernel que figura debajo de la tabla. |
+| El lab 06 muestra `ImportError` al importar `least_squares_system` o `hhl_example` | El cuaderno con la extensión HHL corresponde a otra edición. Guarda tus cambios y abre [el lab 06](notebooks/06_quantum_kernels.ipynb) de la misma descarga que `src/`. En esta edición la primera celda define `MODO` e importa `overlap_records` y `sample_gram`. Reinicia el kernel y ejecuta todas las celdas. |
 | Las animaciones tardan demasiado | Si la primera celda de código incluye esa opción, quita el `#` de `set_animations(False)` y repite el paso 5. Las animaciones que usan esta opción mostrarán solo el último fotograma. |
 
 ### Comprobar el kernel
